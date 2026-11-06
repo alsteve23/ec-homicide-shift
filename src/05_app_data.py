@@ -19,9 +19,10 @@ DST = ROOT / "app" / "data"
 
 FILES = [
     "cantones.topo.json",  # V1 geometry
-    "canton_anio.csv",     # V1 rates over the brushed years (and V3 later)
+    "canton_anio.csv",     # V1 rates over the brushed years, V3 period rates
     "canton_mes.csv",      # V2 canton lines
     "nacional_mes.csv",    # V2 national line
+    "perfil.csv",          # V4 victim profile (canton x year x category counts)
 ]
 
 # Columns that must never reach the app (see CLAUDE.md, ethics rules)
