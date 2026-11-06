@@ -28,6 +28,7 @@ export function hideTooltip() {
 const es = d3.formatLocale({ decimal: ",", thousands: ".", grouping: [3], currency: ["$", ""] });
 export const fmtInt = es.format(",d");
 export const fmtRate = es.format(",.1f");
+export const fmtChange = es.format("+,.1f");
 export const fmtMonth = d3.timeFormatLocale({
   dateTime: "%A, %e de %B de %Y, %X",
   date: "%d/%m/%Y",

@@ -86,7 +86,7 @@ export function initTimeline(container, _data) {
   // Brush track
   const brushY = plotH + 30;
   g.append("text").attr("class", "brush-hint").attr("x", 0).attr("y", brushY + BRUSH_H + 16)
-    .text("Arrastra sobre la franja para elegir el periodo (se ajusta a años completos). Afecta al mapa.");
+    .text("Arrastra sobre la franja para elegir el periodo (se ajusta a años completos). Afecta al mapa y al perfil.");
   gBrush = g.append("g").attr("class", "brush").attr("transform", `translate(0,${brushY})`);
   brush = d3
     .brushX()
@@ -241,5 +241,5 @@ function drawPeriod() {
   gPeriod.select("rect").attr("x", a).attr("width", b - a);
   gBrush.call(brush.move, [a, b]);
   const [from, to] = state.period;
-  d3.select("#period-label").text(from === to ? `${from}` : `${from}–${to}`);
+  d3.selectAll("#period-label, .period-label-copy").text(from === to ? `${from}` : `${from}–${to}`);
 }

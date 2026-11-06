@@ -100,7 +100,21 @@ body {
 .chart text { font-family: var(--font); }
 
 /* V1 map */
-path.canton { stroke: #fff; stroke-width: 0.4; cursor: pointer; }
+path.canton { stroke: #fff; stroke-width: 0.4; cursor: pointer; vector-effect: non-scaling-stroke; }
+.zoom-layer path, .inset-frame { vector-effect: non-scaling-stroke; }
+#map svg { cursor: grab; touch-action: none; }
+.zoom-controls { display: flex; gap: 4px; justify-content: flex-end; margin-bottom: 4px; }
+.zoom-controls button, .segmented button, .tabs button {
+  border: 1px solid var(--line); background: #fff; border-radius: 6px;
+  padding: 3px 9px; cursor: pointer; font: inherit; font-size: 0.85rem; color: var(--ink);
+}
+.zoom-controls button:hover, .segmented button:hover, .tabs button:hover { background: #f2f2f2; }
+.segmented button[aria-pressed="true"], .tabs button[aria-selected="true"] {
+  border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600;
+}
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.segmented, .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.tabs { margin: 6px 0 2px; }
 path.canton.is-zero { stroke: #9a9a9a; stroke-width: 0.6; }
 path.canton.is-hover { stroke: #111; stroke-width: 1.4; }
 .selection-layer path { fill: none; stroke-linejoin: round; }
@@ -166,3 +180,25 @@ path.canton.is-hover { stroke: #111; stroke-width: 1.4; }
 .tt-hint { margin-top: 4px; color: var(--muted); font-size: 11.5px; font-style: italic; }
 
 .site-footer { max-width: 1400px; margin: 16px auto 0; color: var(--muted); font-size: 0.82rem; }
+
+/* V3 slope chart */
+.slope-grid line { stroke: #eee; }
+.slope-grid text { font-size: 10px; fill: #999; }
+.slope-axis { stroke: #bbb; }
+.slope-period { font-size: 12px; font-weight: 600; fill: var(--ink); }
+.slope-context path { fill: none; stroke: #9a9a9a; stroke-opacity: 0.35; stroke-width: 1; }
+.slope-context path.unstable { stroke-opacity: 0.12; }
+.slope-national { fill: none; stroke: #333; stroke-width: 2.5; stroke-dasharray: 6 3; }
+.slope-labels text.national { font-weight: 400; }
+.slope-selected path { fill: none; stroke-width: 3; }
+.slope-selected path.unstable { stroke-dasharray: 5 3; }
+.slope-selected circle { stroke: #fff; stroke-width: 1; }
+.slope-labels text { font-size: 12px; font-weight: 600; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.slope-hover { fill: none; stroke: #111; stroke-width: 1.5; }
+.slope-hit path { fill: none; stroke: transparent; stroke-width: 7; cursor: pointer; pointer-events: stroke; }
+
+/* V4 profile */
+.p-legend text { font-size: 12px; fill: var(--ink); }
+.p-cat { font-size: 12px; fill: var(--ink); }
+.p-val { font-size: 10.5px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.x-axis line.grid { stroke: #eee; }

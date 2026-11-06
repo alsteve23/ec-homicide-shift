@@ -3,6 +3,8 @@ import { loadData } from "./data.js";
 import { state, events, removeCanton, clearSelection, colorOf, MAX_SELECTED } from "./state.js";
 import { initMap } from "./views/map.js";
 import { initTimeline } from "./views/timeline.js";
+import { initSlope } from "./views/slope.js";
+import { initProfile } from "./views/profile.js";
 import { niceName } from "./tooltip.js";
 
 const t0 = performance.now();
@@ -11,6 +13,8 @@ loadData()
   .then((data) => {
     initMap("#map", data);
     initTimeline("#timeline", data);
+    initSlope("#slope", data);
+    initProfile("#profile", data);
     initSelectionBar(data);
     d3.select("#loading").remove();
     console.info(`[perf] first render ${(performance.now() - t0).toFixed(0)} ms after start`);
@@ -51,5 +55,11 @@ function initSelectionBar(data) {
   }
 
   events.on("selection.bar", render);
+  let msgTimer;
+  events.on("full.bar", () => {
+    d3.select("#selection-msg").text(`Máximo ${MAX_SELECTED} cantones. Quita uno para agregar otro.`).classed("visible", true);
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => d3.select("#selection-msg").classed("visible", false), 2500);
+  });
   render();
 }

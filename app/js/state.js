@@ -6,6 +6,7 @@
 //   "selection" -> selected cantons changed      (payload: state.selected)
 //   "period"    -> brushed period changed        (payload: state.period)
 //   "metric"    -> map metric changed            (payload: state.metric)
+//   "full"      -> a canton could not be added (selection already has MAX_SELECTED)
 
 export const FIRST_YEAR = 2014;
 export const LAST_YEAR = 2026; // partial: January-August (preliminary)
@@ -25,10 +26,10 @@ export const state = {
   // stays selected, so removing one canton never recolors the others.
   selected: [],
   period: [...RECENT_PERIOD], // inclusive years [from, to]
-  metric: "tasa", // "tasa" (sequential); "cambio" is added in week 4
+  metric: "tasa", // "tasa" (sequential) or "cambio" (change vs. BASE_PERIOD, diverging)
 };
 
-export const events = d3.dispatch("selection", "period", "metric");
+export const events = d3.dispatch("selection", "period", "metric", "full");
 
 export function isSelected(code) {
   return state.selected.some((d) => d.code === code);
@@ -45,7 +46,10 @@ export function toggleCanton(code) {
     removeCanton(code);
     return true;
   }
-  if (state.selected.length >= MAX_SELECTED) return false;
+  if (state.selected.length >= MAX_SELECTED) {
+    events.call("full");
+    return false;
+  }
   const used = new Set(state.selected.map((d) => d.slot));
   const slot = d3.range(MAX_SELECTED).find((s) => !used.has(s));
   state.selected = [...state.selected, { code, slot }];

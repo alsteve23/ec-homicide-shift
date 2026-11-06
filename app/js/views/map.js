@@ -1,5 +1,7 @@
-// V1 - Choropleth map of the homicide rate per 100k in the brushed period.
-// Requirements: R2 (locate high-rate cantons), R3 (select), R5 (uncertainty).
+// V1 - Choropleth map of the homicide rate per 100k in the brushed period, or
+// of its change vs. the base period (metric selector).
+// Requirements: R2 (locate high-rate / high-change cantons), R3 (select),
+// R5 (uncertainty).
 //
 // Encoding decisions (Munzner level 3):
 // - Rate classes with fixed breaks (doubling: 5, 10, 20, 40, 80 per 100k), so
@@ -7,12 +9,17 @@
 // - Darker = higher rate (palette under comparison, see PALETTES).
 // - Zero victims -> white (a true zero, not missing data).
 // - Fewer than MIN_CASES victims in the period -> hatched (unstable rate).
+// - Change metric: rate(brushed period) - rate(2014-2018), in points per
+//   100k, on a diverging blue-gray-red scale with fixed breaks; hatched when
+//   either period rests on fewer than MIN_CASES victims.
+// - Zoom/pan (wheel, drag, buttons): many small cantons (e.g. around
+//   Guayaquil) are too small to locate or click at full extent (R2, R3).
 // - Galápagos in an inset drawn at the same scale as the mainland, so areas
 //   remain comparable; only its position is moved.
 
-import { state, events, toggleCanton, colorOf, isSelected, MIN_CASES, LAST_YEAR } from "../state.js";
+import { state, events, toggleCanton, setMetric, colorOf, isSelected, MIN_CASES, LAST_YEAR, BASE_PERIOD } from "../state.js";
 import { periodStats } from "../data.js";
-import { showTooltip, moveTooltip, hideTooltip, fmtInt, fmtRate, niceName } from "../tooltip.js";
+import { showTooltip, moveTooltip, hideTooltip, fmtInt, fmtRate, fmtChange, niceName } from "../tooltip.js";
 
 const W = 640;
 const H = 600;
@@ -47,7 +54,13 @@ const ZERO_FILL = "#ffffff";
 
 const color = d3.scaleThreshold().domain(BREAKS).range(PALETTES[palette].colors);
 
-let svg, paths, hatch, selectionLayer, features, data, statsByCode;
+// Change vs. base period (points per 100k per year). Asymmetric breaks: the
+// distribution is mostly increases (median +6.6, p90 +61 for 2021-2026).
+const CHANGE_BREAKS = [-10, -2, 2, 10, 20, 40, 80];
+const CHANGE_COLORS = ["#2166ac", "#92c5de", "#e6e6e6", "#fddbc7", "#f4a582", "#d6604d", "#b2182b", "#67001f"];
+const changeColor = d3.scaleThreshold().domain(CHANGE_BREAKS).range(CHANGE_COLORS);
+
+let svg, zoomG, paths, hatch, selectionLayer, features, data, statsByCode, baseByCode;
 
 export function initMap(container, _data) {
   data = _data;
@@ -97,7 +110,8 @@ export function initMap(container, _data) {
     ...galapagos.features.map((f) => ({ f, path: pathGal })),
   ].map(({ f, path }) => ({ code: f.properties.codigo_canton, d: path(f) }));
 
-  const g = svg.append("g").attr("class", "cantons");
+  zoomG = svg.append("g").attr("class", "zoom-layer");
+  const g = zoomG.append("g").attr("class", "cantons");
 
   // Inset frame
   g.append("rect")
@@ -124,30 +138,53 @@ export function initMap(container, _data) {
     .on("click", onClick);
 
   // Hatch overlay for unstable rates (no pointer events: clicks go to the canton)
-  hatch = svg.append("g").attr("class", "hatch-layer").attr("pointer-events", "none");
+  hatch = zoomG.append("g").attr("class", "hatch-layer").attr("pointer-events", "none");
   // Outlines of selected cantons, drawn on top
-  selectionLayer = svg.append("g").attr("class", "selection-layer").attr("pointer-events", "none");
+  selectionLayer = zoomG.append("g").attr("class", "selection-layer").attr("pointer-events", "none");
 
   drawPalettePicker(container);
   drawLegend();
+  initZoom(container);
+  initMetricSelector();
 
   events.on("period.map", update);
+  events.on("metric.map", () => {
+    update();
+    drawLegend();
+  });
   events.on("selection.map", updateSelection);
   update();
 }
 
 function computeStats() {
   statsByCode = new Map();
+  baseByCode = new Map();
   for (const { code } of features) {
-    statsByCode.set(code, periodStats(data.annualByCanton.get(code) || [], state.period));
+    const rows = data.annualByCanton.get(code) || [];
+    statsByCode.set(code, periodStats(rows, state.period));
+    baseByCode.set(code, periodStats(rows, BASE_PERIOD));
   }
+}
+
+const isChange = () => state.metric === "cambio";
+
+// Zero = no victims in the period (or in both periods for the change metric)
+function isZero(code) {
+  const s = statsByCode.get(code);
+  return isChange() ? s.victims === 0 && baseByCode.get(code).victims === 0 : s.victims === 0;
+}
+
+function isUnstable(code) {
+  if (isZero(code)) return false;
+  const s = statsByCode.get(code);
+  return isChange() ? s.victims < MIN_CASES || baseByCode.get(code).victims < MIN_CASES : s.victims < MIN_CASES;
 }
 
 function fillOf(code) {
   const s = statsByCode.get(code);
   if (!s || s.rate == null) return "#ccc"; // no population: should not happen (all 221 match)
-  if (s.victims === 0) return ZERO_FILL;
-  return color(s.rate);
+  if (isZero(code)) return ZERO_FILL;
+  return isChange() ? changeColor(s.rate - baseByCode.get(code).rate) : color(s.rate);
 }
 
 function update() {
@@ -155,12 +192,9 @@ function update() {
   computeStats();
   paths
     .attr("fill", (d) => fillOf(d.code))
-    .classed("is-zero", (d) => statsByCode.get(d.code).victims === 0);
+    .classed("is-zero", (d) => isZero(d.code));
 
-  const unstable = features.filter((d) => {
-    const s = statsByCode.get(d.code);
-    return s.victims > 0 && s.victims < MIN_CASES;
-  });
+  const unstable = features.filter((d) => isUnstable(d.code));
   hatch
     .selectAll("path")
     .data(unstable, (d) => d.code)
@@ -196,9 +230,15 @@ function onEnter(event, d) {
   const [from, to] = state.period;
   const periodLabel = from === to ? `${from}` : `${from}–${to}`;
   const notes = [];
+  const b = baseByCode.get(d.code);
   if (s.victims === 0) notes.push("Sin homicidios registrados en el periodo (cero real).");
   else if (s.victims < MIN_CASES) notes.push(`Menos de ${MIN_CASES} víctimas: tasa inestable.`);
+  if (isChange() && b.victims < MIN_CASES) notes.push(`Periodo base con menos de ${MIN_CASES} víctimas: cambio inestable.`);
   if (to === LAST_YEAR) notes.push("2026: enero–agosto, datos preliminares.");
+  const changeRows = isChange()
+    ? `<tr><td>Tasa ${BASE_PERIOD.join("–")} (${fmtInt(b.victims)} víct.)</td><td>${fmtRate(b.rate)}</td></tr>
+       <tr><td>Cambio (puntos por 100 mil)</td><td><b>${fmtChange(s.rate - b.rate)}</b></td></tr>`
+    : "";
   showTooltip(
     event,
     `<strong>${niceName(info.canton)}</strong>
@@ -206,7 +246,8 @@ function onEnter(event, d) {
      <table>
        <tr><td>Víctimas</td><td>${fmtInt(s.victims)}</td></tr>
        <tr><td>Población (${to})</td><td>${fmtInt(s.population)}</td></tr>
-       <tr><td>Tasa por 100 mil hab./año</td><td><b>${fmtRate(s.rate)}</b></td></tr>
+       <tr><td>Tasa por 100 mil hab./año</td><td>${isChange() ? fmtRate(s.rate) : `<b>${fmtRate(s.rate)}</b>`}</td></tr>
+       ${changeRows}
      </table>
      ${notes.map((n) => `<div class="tt-note">${n}</div>`).join("")}
      <div class="tt-hint">${isSelected(d.code) ? "Clic para quitar de la selección" : "Clic para seleccionar"}</div>`
@@ -219,12 +260,39 @@ function onLeave() {
 }
 
 function onClick(event, d) {
-  const ok = toggleCanton(d.code);
-  if (!ok) {
-    d3.select("#selection-msg").text("Máximo 5 cantones. Quita uno para agregar otro.").classed("visible", true);
-    setTimeout(() => d3.select("#selection-msg").classed("visible", false), 2500);
-  }
+  toggleCanton(d.code); // a full selection is reported by main.js ("full" event)
   onEnter.call(this, event, d); // refresh the hint text
+}
+
+function initZoom(container) {
+  const zoom = d3
+    .zoom()
+    .scaleExtent([1, 12])
+    .translateExtent([[0, 0], [W, H]])
+    .on("zoom", (event) => zoomG.attr("transform", event.transform));
+  svg.call(zoom).on("dblclick.zoom", null);
+  const bar = d3.select(container).insert("div", "svg").attr("class", "zoom-controls");
+  const btn = (label, aria, fn) => bar.append("button").attr("type", "button").attr("aria-label", aria).text(label).on("click", fn);
+  btn("+", "Acercar", () => svg.transition().duration(300).call(zoom.scaleBy, 2));
+  btn("−", "Alejar", () => svg.transition().duration(300).call(zoom.scaleBy, 0.5));
+  btn("Restablecer", "Restablecer zoom", () => svg.transition().duration(300).call(zoom.transform, d3.zoomIdentity));
+}
+
+// Metric buttons live in index.html (#metric-selector); they only call setMetric.
+function initMetricSelector() {
+  const buttons = d3.selectAll("#metric-selector button");
+  const sync = () => {
+    buttons.attr("aria-pressed", function () { return this.value === state.metric; });
+    d3.select("#map-title").text(isChange() ? "Cambio de la tasa vs. 2014–2018" : "Tasa por cantón");
+    d3.select("#map-note").text(
+      isChange()
+        ? "Tasa del periodo elegido menos la tasa 2014–2018, en puntos por 100 mil hab./año. Rojo: aumento; azul: descenso."
+        : "Víctimas por 100 mil habitantes por año en el periodo elegido en la línea de tiempo."
+    );
+  };
+  buttons.on("click", function () { setMetric(this.value); });
+  events.on("metric.mapbuttons", sync);
+  sync();
 }
 
 function setPalette(key) {
@@ -264,18 +332,22 @@ function drawPalettePicker(container) {
 }
 
 function drawLegend() {
-  const COLORS = PALETTES[palette].colors;
+  const change = isChange();
+  const COLORS = change ? CHANGE_COLORS : PALETTES[palette].colors;
+  const B = change ? CHANGE_BREAKS : BREAKS;
+  const fmt = change ? (v) => (v > 0 ? `+${v}` : `${v}`.replace("-", "−")) : (v) => v;
   svg.select("g.legend").remove();
-  const lg = svg.append("g").attr("class", "legend").attr("transform", `translate(14, ${H - 230})`);
-  lg.append("text").attr("class", "legend-title").attr("y", 0).text("Tasa por 100 mil hab./año");
+  const lg = svg.append("g").attr("class", "legend").attr("transform", `translate(14, ${H - (change ? 274 : 230)})`);
+  lg.append("text").attr("class", "legend-title").attr("y", 0)
+    .text(change ? `Cambio vs. ${BASE_PERIOD.join("–")} (por 100 mil)` : "Tasa por 100 mil hab./año");
 
   const items = [
-    { fill: ZERO_FILL, label: "0 (sin homicidios)" },
+    { fill: ZERO_FILL, label: change ? "0 en ambos periodos" : "0 (sin homicidios)" },
     ...COLORS.map((c, i) => ({
       fill: c,
-      label: i === 0 ? `< ${BREAKS[0]}` : i === COLORS.length - 1 ? `≥ ${BREAKS[i - 1]}` : `${BREAKS[i - 1]} – < ${BREAKS[i]}`,
+      label: i === 0 ? `< ${fmt(B[0])}` : i === COLORS.length - 1 ? `≥ ${fmt(B[i - 1])}` : `${fmt(B[i - 1])} a < ${fmt(B[i])}`,
     })),
-    { fill: "url(#hatch)", under: COLORS[2], label: `< ${MIN_CASES} víctimas (inestable)` },
+    { fill: "url(#hatch)", under: COLORS[change ? 4 : 2], label: `< ${MIN_CASES} víctimas (inestable)` },
   ];
   const row = lg
     .selectAll("g.item")
