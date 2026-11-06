@@ -9,8 +9,10 @@
 //   urban canton weighs the same as a large Amazon canton.
 // - Symlog y scale with ticks at the map's doubling breaks (5, 10, 20, 40,
 //   80, 160): equal steps read as equal ratios, and 0 stays on the axis.
-// - All cantons in light gray as context; lines resting on fewer than
-//   MIN_CASES victims in either period are fainter (R5).
+// - Context = only cantons with >= MIN_CASES victims in both periods (56 of
+//   221) by default: drawing all 221 lines over-plotted the chart, and the
+//   hidden ones rest on unstable rates anyway (R5). A checkbox shows all of
+//   them (unstable ones fainter). Selected cantons are always drawn.
 // - Selected cantons in their Okabe-Ito color with direct labels.
 // - Periods are fixed (the question compares these two); the brush does not
 //   affect this view.
@@ -24,7 +26,8 @@ const H = 480;
 const M = { top: 34, right: 150, bottom: 30, left: 150 };
 const TICKS = [0, 5, 10, 20, 40, 80, 160];
 
-let data, rows, national, x, y, gSel, gLabels, gHover;
+let data, rows, national, x, y, gContext, gHit, gSel, gLabels, gHover;
+let showAll = false;
 
 export function initSlope(container, _data) {
   data = _data;
@@ -71,14 +74,8 @@ export function initSlope(container, _data) {
 
   const line = (d) => `M${x("base")},${y(d.base.rate)}L${x("recent")},${y(d.recent.rate)}`;
 
-  // Context lines: all cantons
-  g.append("g")
-    .attr("class", "slope-context")
-    .selectAll("path")
-    .data(rows)
-    .join("path")
-    .attr("d", line)
-    .classed("unstable", (d) => d.unstable);
+  // Context lines (stable cantons, or all with the checkbox)
+  gContext = g.append("g").attr("class", "slope-context");
 
   // National reference
   g.append("path").attr("class", "slope-national").attr("d", line(national));
@@ -88,12 +85,37 @@ export function initSlope(container, _data) {
   gHover = g.append("path").attr("class", "slope-hover").attr("pointer-events", "none");
 
   // Wide invisible strokes as hit areas (thin lines are hard to click)
-  g.append("g")
-    .attr("class", "slope-hit")
+  gHit = g.append("g").attr("class", "slope-hit");
+
+  const stableCount = rows.filter((d) => !d.unstable).length;
+  d3.select("#slope-show-all")
+    .property("checked", showAll)
+    .on("change", function () {
+      showAll = this.checked;
+      update();
+    });
+  d3.select("#slope-count").text(`${stableCount} de ${rows.length}`);
+
+  events.on("selection.slope", update);
+  update();
+}
+
+function drawContext(line) {
+  const visible = rows.filter((d) => showAll || !d.unstable || isSelected(d.code));
+  gContext
     .selectAll("path")
-    .data(rows)
+    .data(visible.filter((d) => !isSelected(d.code)), (d) => d.code)
     .join("path")
     .attr("d", line)
+    .classed("unstable", (d) => d.unstable);
+  gHit
+    .selectAll("path")
+    .data(visible, (d) => d.code)
+    .join((enter) => enter.append("path").attr("d", line).call(bindHit));
+}
+
+function bindHit(sel) {
+  sel
     .on("pointerenter", onEnter)
     .on("pointermove", (event) => moveTooltip(event))
     .on("pointerleave", () => {
@@ -104,14 +126,12 @@ export function initSlope(container, _data) {
       toggleCanton(d.code);
       onEnter(event, d);
     });
-
-  events.on("selection.slope", update);
-  update();
 }
 
 function update() {
   const line = (d) => `M${x("base")},${y(d.base.rate)}L${x("recent")},${y(d.recent.rate)}`;
   const selected = state.selected.map((s) => rows.find((r) => r.code === s.code));
+  drawContext(line);
 
   gSel
     .selectAll("g")

@@ -6,7 +6,7 @@
 // Encoding decisions (Munzner level 3):
 // - Rate classes with fixed breaks (doubling: 5, 10, 20, 40, 80 per 100k), so
 //   colors stay comparable when the brushed period changes.
-// - Darker = higher rate (palette under comparison, see PALETTES).
+// - Darker = higher rate (sequential reds with monotonic lightness).
 // - Zero victims -> white (a true zero, not missing data).
 // - Fewer than MIN_CASES victims in the period -> hatched (unstable rate).
 // - Change metric: rate(brushed period) - rate(2014-2018), in points per
@@ -24,35 +24,14 @@ import { showTooltip, moveTooltip, hideTooltip, fmtInt, fmtRate, fmtChange, nice
 const W = 640;
 const H = 600;
 const BREAKS = [5, 10, 20, 40, 80];
-// TEMPORARY palette comparison (week 3 peer feedback, docs/feeedback.md).
-// Switch with the buttons above the map; the choice is kept in the URL
-// (?paleta=...) so screenshots are reproducible. Once one is chosen, keep
-// only that palette and remove the picker.
-// Each palette has one color per class (BREAKS.length + 1), light -> dark.
-const PALETTES = {
-  viridis: {
-    label: "Actual (viridis)",
-    colors: BREAKS.concat(null).map((_, i, a) => d3.interpolateViridis(1 - (i + 0.5) / a.length)),
-  },
-  rojos: {
-    label: "Paleta 1 (rojos)",
-    // neutrals -> reds -> near black; CIELAB L* 85, 69, 52, 41, 21, 9 (monotonic)
-    colors: ["#d3d3d3", "#b1a7a6", "#e5383b", "#ba181b", "#660708", "#161a1d"],
-  },
-  "azul-rojo": {
-    label: "Paleta 2 (azul-rojo)",
-    // the 5 user colors interpolated in Lab to 6 classes; L* 90, 63, 34, 44, 48: NOT monotonic
-    colors: d3.quantize(d3.piecewise(d3.interpolateLab, ["#cce6f4", "#4ba3c3", "#175676", "#ba324f", "#d62839"]), 6),
-  },
-  "rojo-rosado":{
-    label: "Paleta 3 (rojo-rosado)",
-    colors: ["#9c191bff", "#ac1c1eff", "#bd1f21ff", "#d02224ff", "#dd2c2fff", "#e35053ff", "#e66063ff", "#ec8385ff", "#f1a7a9ff", "#f6caccff"]
-  }
-};
-let palette = PALETTES[new URLSearchParams(location.search).get("paleta")] ? new URLSearchParams(location.search).get("paleta") : "viridis";
+// Red sequential palette (chosen after week-3 peer feedback, which asked for
+// red; see docs/comparacion_paletas.png). One color per class, light -> dark.
+// CIELAB L* 85, 69, 52, 41, 21, 9: lightness is monotonic, so the order still
+// reads under deuteranopia (it becomes gray -> olive -> black).
+const COLORS = ["#d3d3d3", "#b1a7a6", "#e5383b", "#ba181b", "#660708", "#161a1d"];
 const ZERO_FILL = "#ffffff";
 
-const color = d3.scaleThreshold().domain(BREAKS).range(PALETTES[palette].colors);
+const color = d3.scaleThreshold().domain(BREAKS).range(COLORS);
 
 // Change vs. base period (points per 100k per year). Asymmetric breaks: the
 // distribution is mostly increases (median +6.6, p90 +61 for 2021-2026).
@@ -76,7 +55,7 @@ export function initMap(container, _data) {
     .attr("aria-label", "Mapa de Ecuador por cantón con la tasa de homicidios por 100 mil habitantes en el periodo seleccionado");
 
   // Hatch pattern: alternating light and dark strokes so it is visible on
-  // both ends of the viridis ramp.
+  // both ends of the color ramp.
   const defs = svg.append("defs");
   const pat = defs
     .append("pattern")
@@ -142,7 +121,6 @@ export function initMap(container, _data) {
   // Outlines of selected cantons, drawn on top
   selectionLayer = zoomG.append("g").attr("class", "selection-layer").attr("pointer-events", "none");
 
-  drawPalettePicker(container);
   drawLegend();
   initZoom(container);
   initMetricSelector();
@@ -295,45 +273,9 @@ function initMetricSelector() {
   sync();
 }
 
-function setPalette(key) {
-  if (!PALETTES[key] || key === palette) return;
-  palette = key;
-  color.range(PALETTES[key].colors);
-  const url = new URL(location.href);
-  url.searchParams.set("paleta", key);
-  history.replaceState(null, "", url);
-  d3.selectAll(".palette-picker button").attr("aria-pressed", (d) => d === palette);
-  update();
-  drawLegend();
-}
-
-function drawPalettePicker(container) {
-  const picker = d3
-    .select(container)
-    .insert("div", ":first-child")
-    .attr("class", "palette-picker")
-    .attr("role", "group")
-    .attr("aria-label", "Paleta del mapa (comparación temporal)");
-  picker.append("span").attr("class", "palette-picker-label").text("Paleta:");
-  const btn = picker
-    .selectAll("button")
-    .data(Object.keys(PALETTES))
-    .join("button")
-    .attr("type", "button")
-    .attr("aria-pressed", (d) => d === palette)
-    .on("click", (_, d) => setPalette(d));
-  btn.append("span")
-    .attr("class", "palette-ramp")
-    .selectAll("i")
-    .data((d) => PALETTES[d].colors)
-    .join("i")
-    .style("background", (c) => c);
-  btn.append("span").text((d) => PALETTES[d].label);
-}
-
 function drawLegend() {
   const change = isChange();
-  const COLORS = change ? CHANGE_COLORS : PALETTES[palette].colors;
+  const C = change ? CHANGE_COLORS : COLORS;
   const B = change ? CHANGE_BREAKS : BREAKS;
   const fmt = change ? (v) => (v > 0 ? `+${v}` : `${v}`.replace("-", "−")) : (v) => v;
   svg.select("g.legend").remove();
@@ -343,11 +285,11 @@ function drawLegend() {
 
   const items = [
     { fill: ZERO_FILL, label: change ? "0 en ambos periodos" : "0 (sin homicidios)" },
-    ...COLORS.map((c, i) => ({
+    ...C.map((c, i) => ({
       fill: c,
-      label: i === 0 ? `< ${fmt(B[0])}` : i === COLORS.length - 1 ? `≥ ${fmt(B[i - 1])}` : `${fmt(B[i - 1])} a < ${fmt(B[i])}`,
+      label: i === 0 ? `< ${fmt(B[0])}` : i === C.length - 1 ? `≥ ${fmt(B[i - 1])}` : `${fmt(B[i - 1])} a < ${fmt(B[i])}`,
     })),
-    { fill: "url(#hatch)", under: COLORS[change ? 4 : 2], label: `< ${MIN_CASES} víctimas (inestable)` },
+    { fill: "url(#hatch)", under: C[change ? 4 : 2], label: `< ${MIN_CASES} víctimas (inestable)` },
   ];
   const row = lg
     .selectAll("g.item")
