@@ -4,8 +4,7 @@
 // Encoding decisions (Munzner level 3):
 // - Rate classes with fixed breaks (doubling: 5, 10, 20, 40, 80 per 100k), so
 //   colors stay comparable when the brushed period changes.
-// - Reversed viridis: darker = higher rate; perceptually ordered and
-//   colorblind-safe.
+// - Darker = higher rate (palette under comparison, see PALETTES).
 // - Zero victims -> white (a true zero, not missing data).
 // - Fewer than MIN_CASES victims in the period -> hatched (unstable rate).
 // - Galápagos in an inset drawn at the same scale as the mainland, so areas
@@ -18,10 +17,35 @@ import { showTooltip, moveTooltip, hideTooltip, fmtInt, fmtRate, niceName } from
 const W = 640;
 const H = 600;
 const BREAKS = [5, 10, 20, 40, 80];
-const COLORS = BREAKS.concat(null).map((_, i, a) => d3.interpolateViridis(1 - (i + 0.5) / a.length));
+// TEMPORARY palette comparison (week 3 peer feedback, docs/feeedback.md).
+// Switch with the buttons above the map; the choice is kept in the URL
+// (?paleta=...) so screenshots are reproducible. Once one is chosen, keep
+// only that palette and remove the picker.
+// Each palette has one color per class (BREAKS.length + 1), light -> dark.
+const PALETTES = {
+  viridis: {
+    label: "Actual (viridis)",
+    colors: BREAKS.concat(null).map((_, i, a) => d3.interpolateViridis(1 - (i + 0.5) / a.length)),
+  },
+  rojos: {
+    label: "Paleta 1 (rojos)",
+    // neutrals -> reds -> near black; CIELAB L* 85, 69, 52, 41, 21, 9 (monotonic)
+    colors: ["#d3d3d3", "#b1a7a6", "#e5383b", "#ba181b", "#660708", "#161a1d"],
+  },
+  "azul-rojo": {
+    label: "Paleta 2 (azul-rojo)",
+    // the 5 user colors interpolated in Lab to 6 classes; L* 90, 63, 34, 44, 48: NOT monotonic
+    colors: d3.quantize(d3.piecewise(d3.interpolateLab, ["#cce6f4", "#4ba3c3", "#175676", "#ba324f", "#d62839"]), 6),
+  },
+  "rojo-rosado":{
+    label: "Paleta 3 (rojo-rosado)",
+    colors: ["#9c191bff", "#ac1c1eff", "#bd1f21ff", "#d02224ff", "#dd2c2fff", "#e35053ff", "#e66063ff", "#ec8385ff", "#f1a7a9ff", "#f6caccff"]
+  }
+};
+let palette = PALETTES[new URLSearchParams(location.search).get("paleta")] ? new URLSearchParams(location.search).get("paleta") : "viridis";
 const ZERO_FILL = "#ffffff";
 
-const color = d3.scaleThreshold().domain(BREAKS).range(COLORS);
+const color = d3.scaleThreshold().domain(BREAKS).range(PALETTES[palette].colors);
 
 let svg, paths, hatch, selectionLayer, features, data, statsByCode;
 
@@ -104,6 +128,7 @@ export function initMap(container, _data) {
   // Outlines of selected cantons, drawn on top
   selectionLayer = svg.append("g").attr("class", "selection-layer").attr("pointer-events", "none");
 
+  drawPalettePicker(container);
   drawLegend();
 
   events.on("period.map", update);
@@ -149,11 +174,18 @@ function update() {
 
 function updateSelection() {
   const selected = features.filter((d) => isSelected(d.code));
-  selectionLayer
-    .selectAll("path")
+  // Dark halo under a colored stroke: the outline stays visible on any palette
+  // (the orange/vermillion selection colors alone vanish on red classes).
+  const g = selectionLayer
+    .selectAll("g.sel")
     .data(selected, (d) => d.code)
-    .join((enter) => enter.append("path").attr("d", (d) => d.d))
-    .attr("stroke", (d) => colorOf(d.code));
+    .join((enter) => {
+      const e = enter.append("g").attr("class", "sel");
+      e.append("path").attr("class", "sel-halo").attr("d", (d) => d.d);
+      e.append("path").attr("class", "sel-stroke").attr("d", (d) => d.d);
+      return e;
+    });
+  g.select(".sel-stroke").attr("stroke", (d) => colorOf(d.code));
   paths.classed("is-selected", (d) => isSelected(d.code));
 }
 
@@ -195,7 +227,45 @@ function onClick(event, d) {
   onEnter.call(this, event, d); // refresh the hint text
 }
 
+function setPalette(key) {
+  if (!PALETTES[key] || key === palette) return;
+  palette = key;
+  color.range(PALETTES[key].colors);
+  const url = new URL(location.href);
+  url.searchParams.set("paleta", key);
+  history.replaceState(null, "", url);
+  d3.selectAll(".palette-picker button").attr("aria-pressed", (d) => d === palette);
+  update();
+  drawLegend();
+}
+
+function drawPalettePicker(container) {
+  const picker = d3
+    .select(container)
+    .insert("div", ":first-child")
+    .attr("class", "palette-picker")
+    .attr("role", "group")
+    .attr("aria-label", "Paleta del mapa (comparación temporal)");
+  picker.append("span").attr("class", "palette-picker-label").text("Paleta:");
+  const btn = picker
+    .selectAll("button")
+    .data(Object.keys(PALETTES))
+    .join("button")
+    .attr("type", "button")
+    .attr("aria-pressed", (d) => d === palette)
+    .on("click", (_, d) => setPalette(d));
+  btn.append("span")
+    .attr("class", "palette-ramp")
+    .selectAll("i")
+    .data((d) => PALETTES[d].colors)
+    .join("i")
+    .style("background", (c) => c);
+  btn.append("span").text((d) => PALETTES[d].label);
+}
+
 function drawLegend() {
+  const COLORS = PALETTES[palette].colors;
+  svg.select("g.legend").remove();
   const lg = svg.append("g").attr("class", "legend").attr("transform", `translate(14, ${H - 230})`);
   lg.append("text").attr("class", "legend-title").attr("y", 0).text("Tasa por 100 mil hab./año");
 
