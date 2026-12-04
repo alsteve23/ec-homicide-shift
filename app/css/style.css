@@ -135,37 +135,6 @@ path.canton.is-hover { stroke: #111; stroke-width: 1.4; }
 .selection-layer .sel-halo { stroke: hsl(0, 0%, 7%); stroke-width: 5; }
 .selection-layer .sel-stroke { stroke-width: 2.5; }
 
-.inset-frame { vector-effect: non-scaling-stroke; }
-#map svg { cursor: grab; touch-action: none; }
-.zoom-controls { display: flex; gap: 4px; justify-content: flex-end; margin-bottom: 4px; }
-.zoom-controls button, .segmented button, .tabs button {
-  border: 1px solid var(--line); background: #fff; border-radius: 6px;
-  padding: 3px 9px; cursor: pointer; font: inherit; font-size: 0.85rem; color: var(--ink);
-}
-.zoom-controls button:hover, .segmented button:hover, .tabs button:hover { background: #f2f2f2; }
-.segmented button[aria-pressed="true"], .tabs button[aria-selected="true"] {
-  border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600;
-}
-.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
-.segmented, .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
-.tabs { margin: 6px 0 2px; }
-path.canton.is-zero { stroke: #9a9a9a; stroke-width: 0.6; }
-path.canton.is-hover { stroke: #111; stroke-width: 1.4; }
-.selection-layer path { fill: none; stroke-linejoin: round; }
-.selection-layer .sel-halo { stroke: hsl(0, 0%, 7%); stroke-width: 5; }
-.selection-layer .sel-stroke { stroke-width: 2.5; }
-
-/* Temporary palette picker (comparison) */
-.palette-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 6px; font-size: 0.85rem; }
-.palette-picker-label { color: var(--muted); }
-.palette-picker button {
-  display: inline-flex; align-items: center; gap: 6px;
-  border: 1px solid var(--line); background: #fff; border-radius: 6px;
-  padding: 3px 8px; cursor: pointer; font: inherit; color: var(--ink);
-}
-.palette-picker button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600; }
-.palette-ramp { display: inline-flex; }
-.palette-ramp i { display: block; width: 10px; height: 12px; }
 .inset-frame { fill: #f7f9fb; stroke: #bbb; stroke-dasharray: 3 3; }
 .inset-label { font-size: 11px; fill: var(--muted); }
 .legend text { font-size: 11.5px; fill: var(--ink); }
