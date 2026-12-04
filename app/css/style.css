@@ -130,6 +130,9 @@ path.canton { stroke: #fff; stroke-width: 0.4; cursor: pointer; vector-effect: n
 .segmented, .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .tabs { margin: 6px 0 2px; }
 path.canton.is-zero { stroke: #9a9a9a; stroke-width: 0.6; }
+/* Density metric: cantons are transparent, so their borders must be gray */
+.is-density path.canton { stroke: #b5b5b5; stroke-width: 0.5; }
+.density-layer path { stroke: none; }
 path.canton.is-hover { stroke: #111; stroke-width: 1.4; }
 .selection-layer path { fill: none; stroke-linejoin: round; }
 .selection-layer .sel-halo { stroke: hsl(0, 0%, 7%); stroke-width: 5; }
@@ -206,3 +209,7 @@ path.canton.is-hover { stroke: #111; stroke-width: 1.4; }
 .p-val { font-size: 10.5px; fill: var(--muted); font-variant-numeric: tabular-nums; }
 .x-axis line.grid { stroke: #eee; }
 .check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); cursor: pointer; }
+
+/* Density coverage note (V1); warning style when coverage < 80% */
+#map-coverage:empty { display: none; }
+#map-coverage.is-warning { color: #8a4b00; background: #fff4e0; border-left: 3px solid #e69f00; padding: 4px 8px; }

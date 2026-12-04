@@ -16,9 +16,18 @@
 //   Guayaquil) are too small to locate or click at full extent (R2, R3).
 // - Galápagos in an inset drawn at the same scale as the mainland, so areas
 //   remain comparable; only its position is moved.
+// - Density metric (heatmap, professor's feedback): WHERE homicides happen,
+//   not the risk per inhabitant. Kernel density (d3.contourDensity) over
+//   grid-cell centres (~5.5 km, src/06_densidad.py), weighted by victims per
+//   YEAR of the brushed period (2026 counts as LAST_MONTH/12), so a wider brush
+//   does not darken the map. Fixed thresholds in victims/year/100 km2.
+//   Coverage = victims on the map / all victims in the period; below
+//   MIN_COVERAGE (missing coordinates, mostly 2017-2019) the layer is faded
+//   and a warning is shown. Cantons stay on top, transparent, so hover,
+//   click and selection keep working.
 
-import { state, events, toggleCanton, setMetric, colorOf, isSelected, MIN_CASES, LAST_YEAR, BASE_PERIOD } from "../state.js";
-import { periodStats } from "../data.js";
+import { state, events, toggleCanton, setMetric, colorOf, isSelected, MIN_CASES, LAST_YEAR, LAST_MONTH, BASE_PERIOD } from "../state.js";
+import { periodStats, nationalPeriodStats } from "../data.js";
 import { showTooltip, moveTooltip, hideTooltip, fmtInt, fmtRate, fmtChange, niceName } from "../tooltip.js";
 
 const W = 640;
@@ -42,7 +51,18 @@ const CHANGE_BREAKS = [-10, -2, 2, 10, 20, 40, 80];
 const CHANGE_COLORS = ["#2166ac", "#92c5de", "#e6e6e6", "#fddbc7", "#f4a582", "#d6604d", "#b2182b", "#67001f"];
 const changeColor = d3.scaleThreshold().domain(CHANGE_BREAKS).range(CHANGE_COLORS);
 
-let svg, zoomG, paths, hatch, selectionLayer, features, data, statsByCode, baseByCode;
+// Density: Gaussian kernel sd (km), wider than a grid cell so cells do not
+// show. Thresholds in victims per year per 100 km2, x4 steps: the smoothed
+// density spans ~3 orders of magnitude (max ~19 in 2014-2018, ~320 in 2025).
+// One threshold per COLORS entry; below the first one nothing is drawn.
+const DENSITY_BANDWIDTH_KM = 10;
+const DENSITY_BREAKS = [0.25, 1, 4, 16, 64, 256];
+const MIN_COVERAGE = 0.8;
+const GALAPAGOS_MAX_LON = -85; // cells west of this are drawn in the inset
+const EARTH_RADIUS_KM = 6371;
+
+let svg, zoomG, paths, hatch, densityLayer, selectionLayer, features, data, statsByCode, baseByCode;
+let projMain, projGal, kmPerPx;
 
 export function initMap(container, _data) {
   data = _data;
@@ -72,9 +92,9 @@ export function initMap(container, _data) {
 
   // Projections: mainland fills the right side; Galápagos goes into an inset
   // at the top left, at the same scale when it fits.
-  const projMain = d3.geoMercator().fitExtent([[190, 12], [W - 12, H - 12]], mainland);
+  projMain = d3.geoMercator().fitExtent([[190, 12], [W - 12, H - 12]], mainland);
   const inset = { x: 10, y: 12, w: 200, h: 170 };
-  const projGal = d3.geoMercator().fitExtent([[inset.x + 10, inset.y + 22], [inset.x + inset.w - 10, inset.y + inset.h - 10]], galapagos);
+  projGal = d3.geoMercator().fitExtent([[inset.x + 10, inset.y + 22], [inset.x + inset.w - 10, inset.y + inset.h - 10]], galapagos);
   const sameScale = projGal.scale() >= projMain.scale();
   if (sameScale) {
     // Same scale as the mainland, centered on the archipelago's bounding box
@@ -84,6 +104,10 @@ export function initMap(container, _data) {
       .center([(lon0 + lon1) / 2, (lat0 + lat1) / 2])
       .translate([inset.x + inset.w / 2, inset.y + 12 + (inset.h - 12) / 2]);
   }
+  // Mercator scale = px per radian at the equator (Ecuador spans 5°S-1.5°N,
+  // so the error is < 0.5%). ponytail: one bandwidth for both projections,
+  // only exact while Galápagos keeps the mainland scale (sameScale).
+  kmPerPx = EARTH_RADIUS_KM / projMain.scale();
   const pathMain = d3.geoPath(projMain);
   const pathGal = d3.geoPath(projGal);
 
@@ -107,6 +131,9 @@ export function initMap(container, _data) {
     .attr("x", inset.x + 8)
     .attr("y", inset.y + 15)
     .text(sameScale ? "Galápagos (misma escala, posición desplazada)" : "Galápagos (escala distinta)");
+
+  // Density contours: above the inset frame, below the (transparent) cantons
+  densityLayer = g.append("g").attr("class", "density-layer").attr("pointer-events", "none");
 
   paths = g
     .selectAll("path.canton")
@@ -148,6 +175,7 @@ function computeStats() {
 }
 
 const isChange = () => state.metric === "cambio";
+const isDensity = () => state.metric === "densidad";
 
 // Zero = no victims in the period (or in both periods for the change metric)
 function isZero(code) {
@@ -156,13 +184,14 @@ function isZero(code) {
 }
 
 function isUnstable(code) {
-  if (isZero(code)) return false;
+  if (isDensity() || isZero(code)) return false;
   const s = statsByCode.get(code);
   return isChange() ? s.victims < MIN_CASES || baseByCode.get(code).victims < MIN_CASES : s.victims < MIN_CASES;
 }
 
 function fillOf(code) {
   const s = statsByCode.get(code);
+  if (isDensity()) return "transparent"; // painted, so it still gets pointer events
   if (!s || s.rate == null) return "#ccc"; // no population: should not happen (all 221 match)
   if (isZero(code)) return ZERO_FILL;
   return isChange() ? changeColor(s.rate - baseByCode.get(code).rate) : color(s.rate);
@@ -173,7 +202,9 @@ function update() {
   computeStats();
   paths
     .attr("fill", (d) => fillOf(d.code))
-    .classed("is-zero", (d) => isZero(d.code));
+    .classed("is-zero", (d) => !isDensity() && isZero(d.code));
+  svg.classed("is-density", isDensity());
+  drawDensity();
 
   const unstable = features.filter((d) => isUnstable(d.code));
   hatch
@@ -185,6 +216,62 @@ function update() {
 
   updateSelection();
   console.info(`[perf] map update ${(performance.now() - t0).toFixed(1)} ms`);
+}
+
+// Years in the period, with the partial last year weighted by its months
+function yearsIn([from, to]) {
+  let years = 0;
+  for (let y = from; y <= to; y++) years += y === LAST_YEAR ? LAST_MONTH / 12 : 1;
+  return years;
+}
+
+function drawDensity() {
+  const coverageNote = d3.select("#map-coverage");
+  if (!isDensity()) {
+    densityLayer.selectAll("path").remove();
+    coverageNote.text("").classed("is-warning", false);
+    return;
+  }
+  const [from, to] = state.period;
+  const rows = data.density.filter((d) => d.year >= from && d.year <= to);
+  const years = yearsIn(state.period);
+  const byCell = d3.rollup(rows, (v) => d3.sum(v, (d) => d.victims), (d) => d.lon, (d) => d.lat);
+  const points = [];
+  for (const [lon, byLat] of byCell) {
+    const proj = lon < GALAPAGOS_MAX_LON ? projGal : projMain;
+    for (const [lat, victims] of byLat) {
+      const [x, y] = proj([lon, lat]);
+      points.push({ x, y, w: victims / years });
+    }
+  }
+  // contourDensity returns weighted points per square pixel
+  const pxPerArea = kmPerPx ** 2 / 100; // (victims / 100 km2) -> victims / px2
+  const contours = d3
+    .contourDensity()
+    .x((d) => d.x)
+    .y((d) => d.y)
+    .weight((d) => d.w)
+    .size([W, H])
+    .cellSize(2)
+    .bandwidth(DENSITY_BANDWIDTH_KM / kmPerPx)
+    .thresholds(DENSITY_BREAKS.map((t) => t * pxPerArea))(points);
+
+  const coverage = d3.sum(rows, (d) => d.victims) / nationalPeriodStats(data, state.period).victims;
+  const low = coverage < MIN_COVERAGE;
+  densityLayer
+    .attr("opacity", low ? 0.35 : 1)
+    .selectAll("path")
+    .data(contours)
+    .join("path")
+    .attr("d", d3.geoPath())
+    .attr("fill", (_, i) => COLORS[i]);
+
+  const pct = fmtRate(100 * coverage);
+  coverageNote.classed("is-warning", low).text(
+    low
+      ? `⚠ Coordenadas incompletas (sobre todo 2017–2019): el mapa muestra solo el ${pct} % de las víctimas del periodo. No compares su intensidad con otros periodos; para eso usa Tasa.`
+      : `El mapa muestra el ${pct} % de las víctimas del periodo; el resto no tiene coordenada válida o se omitió por privacidad (celdas con menos de 3 víctimas en 2014–2026).`
+  );
 }
 
 function updateSelection() {
@@ -264,9 +351,11 @@ function initMetricSelector() {
   const buttons = d3.selectAll("#metric-selector button");
   const sync = () => {
     buttons.attr("aria-pressed", function () { return this.value === state.metric; });
-    d3.select("#map-title").text(isChange() ? "Cambio de la tasa vs. 2014–2018" : "Tasa por cantón");
+    d3.select("#map-title").text(isDensity() ? "Densidad de homicidios" : isChange() ? "Cambio de la tasa vs. 2014–2018" : "Tasa por cantón");
     d3.select("#map-note").text(
-      isChange()
+      isDensity()
+        ? "Dónde ocurren los homicidios: víctimas por año por 100 km², suavizadas (radio de 10 km). No es el riesgo por habitante: las ciudades grandes destacan por su población; para eso usa Tasa."
+        : isChange()
         ? "Tasa del periodo elegido menos la tasa 2014–2018, en puntos por 100 mil hab./año. Rojo: aumento; azul: descenso."
         : "Víctimas por 100 mil habitantes por año en el periodo elegido en la línea de tiempo."
     );
@@ -277,6 +366,7 @@ function initMetricSelector() {
 }
 
 function drawLegend() {
+  if (isDensity()) return drawDensityLegend();
   const change = isChange();
   const C = change ? CHANGE_COLORS : COLORS;
   const B = change ? CHANGE_BREAKS : BREAKS;
@@ -301,6 +391,26 @@ function drawLegend() {
     .attr("class", "item")
     .attr("transform", (_, i) => `translate(0, ${14 + i * 22 + (i === items.length - 1 ? 8 : 0)})`);
   row.filter((d) => d.under).append("rect").attr("width", 22).attr("height", 16).attr("fill", (d) => d.under);
+  row.append("rect").attr("width", 22).attr("height", 16).attr("fill", (d) => d.fill).attr("stroke", "#999").attr("stroke-width", 0.5);
+  row.append("text").attr("x", 30).attr("y", 12).text((d) => d.label);
+}
+
+function drawDensityLegend() {
+  const fmt = (v) => `${v}`.replace(".", ",");
+  const B = DENSITY_BREAKS;
+  svg.select("g.legend").remove();
+  const lg = svg.append("g").attr("class", "legend").attr("transform", `translate(14, ${H - 208})`);
+  lg.append("text").attr("class", "legend-title").attr("y", 0).text("Víctimas por año por 100 km²");
+  const items = [
+    { fill: ZERO_FILL, label: `< ${fmt(B[0])} o sin datos` },
+    ...COLORS.map((c, i) => ({ fill: c, label: i === COLORS.length - 1 ? `≥ ${fmt(B[i])}` : `${fmt(B[i])} a < ${fmt(B[i + 1])}` })),
+  ];
+  const row = lg
+    .selectAll("g.item")
+    .data(items)
+    .join("g")
+    .attr("class", "item")
+    .attr("transform", (_, i) => `translate(0, ${14 + i * 22})`);
   row.append("rect").attr("width", 22).attr("height", 16).attr("fill", (d) => d.fill).attr("stroke", "#999").attr("stroke-width", 0.5);
   row.append("text").attr("x", 30).attr("y", 12).text((d) => d.label);
 }

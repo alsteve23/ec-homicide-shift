@@ -26,7 +26,7 @@ export const state = {
   // stays selected, so removing one canton never recolors the others.
   selected: [],
   period: [...RECENT_PERIOD], // inclusive years [from, to]
-  metric: "tasa", // "tasa" (sequential) or "cambio" (change vs. BASE_PERIOD, diverging)
+  metric: "tasa", // "tasa" (sequential), "cambio" (change vs. BASE_PERIOD, diverging) or "densidad" (heatmap)
 };
 
 export const events = d3.dispatch("selection", "period", "metric", "full");
