@@ -24,11 +24,14 @@ import { showTooltip, moveTooltip, hideTooltip, fmtInt, fmtRate, fmtChange, nice
 const W = 640;
 const H = 600;
 const BREAKS = [5, 10, 20, 40, 80];
-// Red sequential palette (chosen after week-3 peer feedback, which asked for
-// red; see docs/comparacion_paletas.png). One color per class, light -> dark.
-// CIELAB L* 85, 69, 52, 41, 21, 9: lightness is monotonic, so the order still
-// reads under deuteranopia (it becomes gray -> olive -> black).
-const COLORS = ["#d3d3d3", "#b1a7a6", "#e5383b", "#ba181b", "#660708", "#161a1d"];
+// Single-hue red sequential palette (ColorBrewer "Reds"; red was asked for in
+// the week-3 peer feedback, see docs/comparacion_paletas.png). One color per
+// class, light -> dark, with no hue change (the previous gray -> red ramp read
+// as two categories). The lightest Reds tone is skipped so that the first
+// class stays distinct from the white zero fill.
+// CIELAB L* 81, 71, 63, 49, 35, 20 (deuteranopia: 83, 74, 67, 54, 39, 23):
+// lightness is monotonic, so the order still reads without hue.
+const COLORS = ["#fcbba1", "#fc9272", "#fb6a4a", "#de2d26", "#a50f15", "#67000d"];
 const ZERO_FILL = "#ffffff";
 
 const color = d3.scaleThreshold().domain(BREAKS).range(COLORS);
