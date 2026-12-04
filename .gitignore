@@ -7,7 +7,7 @@ data/interim/
 __pycache__/
 .ipynb_checkpoints/
 .venv/
-
+paper/
 
 # OS
 Thumbs.db
