@@ -35,12 +35,11 @@ function parseMonthly(d) {
 
 export async function loadData() {
   const t0 = performance.now();
-  const [topo, annual, monthly, national, profile, density] = await Promise.all([
+  const [topo, annual, monthly, national, density] = await Promise.all([
     d3.json("data/cantones.topo.json"),
     d3.csv("data/canton_anio.csv", parseAnnual),
     d3.csv("data/canton_mes.csv", parseMonthly),
     d3.csv("data/nacional_mes.csv", parseMonthly),
-    d3.csv("data/perfil.csv", (d) => ({ code: d.codigo_canton, year: +d.anio, variable: d.variable, category: d.categoria, victims: +d.victimas })),
     // V1 density layer: grid-cell centres (~5.5 km), never individual coordinates
     d3.csv("data/densidad.csv", (d) => ({ year: +d.anio, lon: +d.celda_lon, lat: +d.celda_lat, victims: +d.victimas })),
   ]);
@@ -56,8 +55,6 @@ export async function loadData() {
     annualByCanton: d3.group(annual, (d) => d.code),
     monthlyByCanton: d3.group(monthly, (d) => d.code),
     national,
-    // V4: variable -> canton code -> [{ year, category, victims }]
-    profile: d3.group(profile, (d) => d.variable, (d) => d.code),
     density, // [{ year, lon, lat, victims }]
     // National annual totals, used for the tooltip context line
     nationalAnnual: d3.rollup(

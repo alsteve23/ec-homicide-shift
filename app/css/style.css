@@ -118,17 +118,16 @@ path.canton { stroke: #fff; stroke-width: 0.4; cursor: pointer; vector-effect: n
 .zoom-layer path, .inset-frame { vector-effect: non-scaling-stroke; }
 #map svg { cursor: grab; touch-action: none; }
 .zoom-controls { display: flex; gap: 4px; justify-content: flex-end; margin-bottom: 4px; }
-.zoom-controls button, .segmented button, .tabs button {
+.zoom-controls button, .segmented button {
   border: 1px solid var(--line); background: #fff; border-radius: 6px;
   padding: 3px 9px; cursor: pointer; font: inherit; font-size: 0.85rem; color: var(--ink);
 }
-.zoom-controls button:hover, .segmented button:hover, .tabs button:hover { background: #f2f2f2; }
-.segmented button[aria-pressed="true"], .tabs button[aria-selected="true"] {
+.zoom-controls button:hover, .segmented button:hover { background: #f2f2f2; }
+.segmented button[aria-pressed="true"] {
   border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600;
 }
 .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
-.segmented, .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
-.tabs { margin: 6px 0 2px; }
+.segmented { display: flex; flex-wrap: wrap; gap: 4px; }
 path.canton.is-zero { stroke: #9a9a9a; stroke-width: 0.6; }
 /* Density metric: cantons are transparent, so their borders must be gray */
 .is-density path.canton { stroke: #b5b5b5; stroke-width: 0.5; }
@@ -203,11 +202,6 @@ path.canton.is-hover { stroke: #111; stroke-width: 1.4; }
 .slope-hover { fill: none; stroke: #111; stroke-width: 1.5; }
 .slope-hit path { fill: none; stroke: transparent; stroke-width: 7; cursor: pointer; pointer-events: stroke; }
 
-/* V4 profile */
-.p-legend text { font-size: 12px; fill: var(--ink); }
-.p-cat { font-size: 12px; fill: var(--ink); }
-.p-val { font-size: 10.5px; fill: var(--muted); font-variant-numeric: tabular-nums; }
-.x-axis line.grid { stroke: #eee; }
 .check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); cursor: pointer; }
 
 /* Density coverage note (V1); warning style when coverage < 80% */

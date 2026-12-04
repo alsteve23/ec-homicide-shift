@@ -4,7 +4,6 @@ import { state, events, removeCanton, clearSelection, colorOf, MAX_SELECTED } fr
 import { initMap } from "./views/map.js";
 import { initTimeline } from "./views/timeline.js";
 import { initSlope } from "./views/slope.js";
-import { initProfile } from "./views/profile.js";
 import { niceName } from "./tooltip.js";
 
 const t0 = performance.now();
@@ -14,7 +13,6 @@ loadData()
     initMap("#map", data);
     initTimeline("#timeline", data);
     initSlope("#slope", data);
-    initProfile("#profile", data);
     initSelectionBar(data);
     initFullscreen();
     d3.select("#loading").remove();
