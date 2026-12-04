@@ -23,6 +23,7 @@ FILES = [
     "canton_mes.csv",      # V2 canton lines
     "nacional_mes.csv",    # V2 national line
     "perfil.csv",          # V4 victim profile (canton x year x category counts)
+    "densidad.csv",        # V1 density layer (grid cell x year counts, from 06_densidad.py)
 ]
 
 # Columns that must never reach the app (see CLAUDE.md, ethics rules)

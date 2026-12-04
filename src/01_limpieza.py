@@ -6,6 +6,8 @@ Input:  data/raw/mdi_homicidiosintencionales_pm_2014_2025.xlsx
         data/raw/mdi_homicidiosintencionales_pm_2026_enero_agosto.xlsx
 Output: data/interim/homicidios_limpio.csv  (victim-level, NOT for publication;
         data/interim/ is git-ignored)
+        data/interim/coordenadas.csv  (year, canton and raw coordinates only;
+        input of 06_densidad.py, NOT for publication)
 
 Run from anywhere:  python src/01_limpieza.py
 """
@@ -165,6 +167,21 @@ fuego_arma = (df["arma"] == "ARMA DE FUEGO").sum()
 fuego_causa = (normalize(df["probable_causa_motivada"]) == "HERIDA POR ARMA DE FUEGO").sum()
 print(f"[info] firearm in `arma`: {fuego_arma:,} | firearm wound in "
       f"`probable_causa_motivada`: {fuego_causa:,} | diff: {fuego_arma - fuego_causa:,}")
+
+# ---------------------------------------------------------------------------
+# 4b. Coordinates go to a separate interim file (only input of 06_densidad.py,
+#    which publishes them aggregated to grid cells). Kept as text: the source
+#    mixes "," and "." as decimal separator; 06 parses them.
+# ---------------------------------------------------------------------------
+INTERIM.mkdir(parents=True, exist_ok=True)
+coords = pd.DataFrame({
+    "anio": df["fecha_infraccion"].dt.year,
+    "codigo_canton": df["codigo_canton"],
+    "coordenada_x": df["coordenada_x"].astype("string"),
+    "coordenada_y": df["coordenada_y"].astype("string"),
+})
+coords.to_csv(INTERIM / "coordenadas.csv", index=False, encoding="utf-8", lineterminator="\n")
+print(f"[info] saved data/interim/coordenadas.csv ({len(coords):,} rows)")
 
 # ---------------------------------------------------------------------------
 # 5. Drop sensitive and unused columns
