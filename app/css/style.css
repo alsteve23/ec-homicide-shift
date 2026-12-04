@@ -93,8 +93,22 @@ body {
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 12px 14px;
+  position: relative; /* anchors the full-screen button */
 }
 .panel h2 { margin: 0; font-size: 1.05rem; }
+
+/* Full-screen view: button in the top-right corner; the chart takes the
+   remaining height and the viewBox keeps its aspect ratio (centered). */
+.fullscreen-btn {
+  position: absolute; top: 8px; right: 10px;
+  border: 1px solid var(--line); background: #fff; border-radius: 6px;
+  padding: 2px 8px; cursor: pointer; font: inherit; font-size: 0.85rem; color: var(--ink);
+}
+.fullscreen-btn:hover { background: #f2f2f2; }
+.panel > h2, .panel > .panel-head { padding-right: 4.5em; } /* room for the button */
+.panel:fullscreen { display: flex; flex-direction: column; border: 0; border-radius: 0; padding: 16px 24px; }
+.panel:fullscreen .chart { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.panel:fullscreen .chart svg { flex: 1; min-height: 0; height: 100%; }
 .panel-note { margin: 2px 0 6px; color: var(--muted); font-size: 0.88rem; }
 .chart svg { width: 100%; height: auto; display: block; }
 .chart text { font-family: var(--font); }

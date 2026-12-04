@@ -16,6 +16,7 @@ loadData()
     initSlope("#slope", data);
     initProfile("#profile", data);
     initSelectionBar(data);
+    initFullscreen();
     d3.select("#loading").remove();
     console.info(`[perf] first render ${(performance.now() - t0).toFixed(0)} ms after start`);
   })
@@ -23,6 +24,28 @@ loadData()
     console.error(err);
     d3.select("#loading").text("No se pudieron cargar los datos. Ejecuta la página con un servidor local (python -m http.server).");
   });
+
+// One full-screen button per view. Every chart uses a viewBox, so it rescales
+// on its own; Esc (native) or the same button exits.
+function initFullscreen() {
+  if (!document.fullscreenEnabled) return; // e.g. iPhone Safari: no button
+  const buttons = d3
+    .selectAll(".panel")
+    .append("button")
+    .attr("type", "button")
+    .attr("class", "fullscreen-btn")
+    .on("click", function () {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else this.parentNode.requestFullscreen();
+    });
+  const isFull = (btn) => document.fullscreenElement === btn.parentNode;
+  const sync = () =>
+    buttons
+      .text(function () { return isFull(this) ? "✕ Salir" : "⛶"; })
+      .attr("aria-label", function () { return isFull(this) ? "Salir de pantalla completa" : "Ver en pantalla completa"; });
+  document.addEventListener("fullscreenchange", sync);
+  sync();
+}
 
 // Selection chips: name + color swatch + remove button (the canton is
 // identified by text, never by color alone).

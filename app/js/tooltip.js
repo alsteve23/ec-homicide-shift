@@ -2,6 +2,12 @@
 
 const tip = d3.select("body").append("div").attr("class", "tooltip").attr("role", "status").style("opacity", 0);
 
+// In full screen only the full-screen element and its children are rendered,
+// so the tooltip moves inside that panel and back to <body> on exit.
+document.addEventListener("fullscreenchange", () => {
+  (document.fullscreenElement || document.body).appendChild(tip.node());
+});
+
 export function showTooltip(event, html) {
   tip.html(html).style("opacity", 1);
   moveTooltip(event);
