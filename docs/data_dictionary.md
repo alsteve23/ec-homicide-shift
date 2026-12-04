@@ -69,10 +69,14 @@ The dictionaries are not a complete or exact list of the values in the data:
 
 | Step | Script | Input | Output | Published |
 |---|---|---|---|---|
-| 1. Clean and merge victim records | `src/01_limpieza.py` | `data/raw/` (2 XLSX) | `data/interim/homicidios_limpio.csv` | **No** (one row per victim; `data/interim/` is git-ignored) |
+| 1. Clean and merge victim records | `src/01_limpieza.py` | `data/raw/` (2 XLSX) | `data/interim/homicidios_limpio.csv`, `data/interim/coordenadas.csv` | **No** (one row per victim; `data/interim/` is git-ignored) |
 | 2. Population by canton and year; code validation | `src/02_poblacion.py` | `data/external/` (INEC projections, boundaries) + step 1 output | `data/processed/poblacion_canton_anio.csv` | Yes (aggregate) |
 | 3. Aggregates for the views | `src/03_agregados.py` | steps 1 and 2 outputs | `data/processed/canton_mes.csv`, `nacional_mes.csv`, `canton_anio.csv`, `canton_periodo.csv`, `perfil.csv` | Yes (aggregate) |
 | 4. Web geometry | `src/04_geometrias.py` (runs mapshaper 0.6.102 via `npx`) | `data/external/cantones/` | `data/processed/cantones.topo.json` | Yes (boundaries, no victim data) |
+| 5. Density grid for the map | `src/06_densidad.py` | `data/interim/coordenadas.csv` + `data/external/cantones/` + `canton_anio.csv` | `data/processed/densidad.csv`, `densidad_exclusiones.csv` | Yes (counts per ~5.5 km cell and year; see *Density grid*) |
+| 6. Copy to the app | `src/05_app_data.py` | steps 3–5 outputs | `app/data/` | Yes (refuses files with individual-level columns) |
+
+`06_densidad.py` runs **before** `05_app_data.py` (05 copies its output).
 
 Each script stops with `[FAIL]` if a verification does not pass, so later steps never run on inconsistent data.
 
@@ -94,7 +98,7 @@ Each script stops with `[FAIL]` if a verification does not pass, so later steps 
 
 | Columns | Reason |
 |---|---|
-| `coordenada_x`, `coordenada_y` | Never published (re-identification risk). Not needed: the unit of analysis is the canton. Dropping them also removes the coordinates recorded as `0` |
+| `coordenada_x`, `coordenada_y` | Not in the cleaned file. Written with only year and canton code to a separate git-ignored file, `data/interim/coordenadas.csv`, read only by `src/06_densidad.py`, which publishes them **aggregated to ~5.5 km grid cells** (see *Density grid*). Raw coordinates are never published |
 | `zona`, `subzona`, `distrito`, `circuito`, `subcircuito`, `codigo_subcircuito` | Police units without population data; the canton is the unit of analysis |
 | `hora_infraccion`, `lugar`, `tipo_lugar` | Out of scope (future work) |
 | `tipo_arma` | Too many categories; `arma` is enough for the profile view |
@@ -169,7 +173,7 @@ Under-12s (414) are merged with 12–17 because separately they would be near ze
 
 ## Missing values
 
-Encoded three ways in the source: `NaN`, the string `SIN_DATO`, and `0` in coordinates. A naive `isna()` reports 0% missing. After cleaning (coordinates dropped, `SIN_DATO` → missing):
+Encoded three ways in the source: `NaN`, the string `SIN_DATO`, and `0` in coordinates. A naive `isna()` reports 0% missing. After cleaning (coordinates moved to a separate file, `SIN_DATO` → missing):
 
 | Column | Missing |
 |---|---|
@@ -219,6 +223,33 @@ Parameters: rate per 100,000; 2026 counts 8 months; trailing 3-month window; uns
 - **`perfil.csv`:** variables `arma_grupo`, `grupo_edad`, `motivo_grupo`, `area_hecho`. Missing values are kept as the category `Sin dato`, so each variable adds up to 45,497. Proportions in V4 should exclude `Sin dato` and say so.
 
 **Verifications:** every file keeps 45,497 victims; complete grids (221 × 152, 221 × 13); yearly and period totals (base 5,285; recent 37,652) match the cleaned data; each profile variable adds up to all victims.
+
+## Density grid: `data/processed/densidad.csv` (`src/06_densidad.py`)
+
+Input of the map's density layer (heatmap). Parameters: cell = 0.05° (~5.5 km at the equator); suppression threshold = 3 victims per cell over the whole period 2014–Aug 2026.
+
+| Column | Type | Description |
+|---|---|---|
+| `anio` | integer | Year |
+| `celda_lon`, `celda_lat` | decimal | Centre of the grid cell (a multiple of 0.05° + 0.025°), never a victim's coordinate |
+| `victimas` | integer | Victims in the cell that year (only cells with ≥ 3 victims over 2014–2026) |
+
+**Steps:** (1) parse coordinates (the source mixes `,` and `.` as decimal separator); `0` or missing = no coordinate. (2) Keep a point only if it falls inside its own recorded canton (full-resolution INEC polygons, EPSG:32717); otherwise it is excluded as an inconsistent record. (3) Assign each point to a cell (`floor(lon / 0.05)`, `floor(lat / 0.05)`). (4) Suppress cells with fewer than 3 victims over the whole period, in every year.
+
+**Why suppress on the whole-period total, not per year:** most rural cells have 1–2 victims in a given year. Suppressing per (year, cell) would erase dispersed rural violence in every period, including the full one (the brush sums years), and would exaggerate urban concentration. With the whole-period rule a cell exists in every period or in none.
+
+**Why 0.05° and not 0.02°:** with ~2.2 km cells the same rule suppressed 4,191 victims (9.2%), unevenly in time (22% in 2014 vs. 8% in 2025: rural, early-period cases); with 0.05° it suppresses 1,580 (3.5%; 10% in 2014, 2.4% in 2025). Intra-urban detail is not needed: the unit of analysis is the canton.
+
+**Verifications:** the coordinate file matches the annual totals; every year, grid + no coordinate + outside canton + suppressed = total; no raw coordinate column in the output; every published value is a cell centre; every published cell has ≥ 3 victims over the period.
+
+**Exclusions** (`densidad_exclusiones.csv`), full data: 45,497 victims → 41,759 on the grid (91.8%); 1,568 without a usable coordinate; 590 outside their recorded canton; 1,580 suppressed. Coverage by year:
+
+| Year | 2014 | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Without coordinate | 0 | 1 | 17 | 128 | **610** | **810** | 0 | 1 | 0 | 0 | 1 | 0 | 0 |
+| On the grid (%) | 89.5 | 90.4 | 87.4 | 77.1 | **32.9** | **27.3** | 92.0 | 93.9 | 95.5 | 96.5 | 95.8 | 96.3 | 96.3 |
+
+Missing coordinates are concentrated in 2018–2019 (61% and 68% of victims). The app shows the coverage of the brushed period and fades the layer with a warning below 80%. The 2 victims recorded in Galápagos fall in suppressed cells.
 
 ## Geometry: `data/processed/cantones.topo.json`
 

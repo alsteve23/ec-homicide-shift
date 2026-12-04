@@ -35,7 +35,7 @@ def main() -> None:
     for name in FILES:
         src = SRC / name
         if not src.exists():
-            sys.exit(f"[FAIL] missing {src.relative_to(ROOT)}: run src/03_agregados.py and src/04_geometrias.py first")
+            sys.exit(f"[FAIL] missing {src.relative_to(ROOT)}: run src/03_agregados.py, src/04_geometrias.py and src/06_densidad.py first")
         if name.endswith(".csv"):
             header = src.open(encoding="utf-8").readline().strip().split(",")
             bad = [c for c in header if c in FORBIDDEN]
