@@ -159,7 +159,8 @@ b, strong { font-weight: 700; }
 /* V1 map */
 path.canton { stroke: #fff; stroke-width: 0.4; cursor: pointer; vector-effect: non-scaling-stroke; }
 .zoom-layer path, .inset-frame { vector-effect: non-scaling-stroke; }
-#map > svg { cursor: grab; touch-action: none; }
+#map > svg { cursor: grab; touch-action: none; overflow: hidden; } /* zoomed map stays inside its box */
+.legend-bg { fill: #fff; fill-opacity: 0.92; }
 .zoom-controls { display: flex; gap: 4px; justify-content: flex-end; margin-bottom: 4px; }
 .segmented button {
   min-height: 30px; padding: 0 12px; border: 0; background: transparent; border-radius: 6px;

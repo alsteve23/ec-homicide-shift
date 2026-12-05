@@ -31,8 +31,12 @@ import { state, events, toggleCanton, setMetric, colorOf, isSelected, MIN_CASES,
 import { periodStats, nationalPeriodStats } from "../data.js";
 import { showTooltip, moveTooltip, hideTooltip, fmtInt, fmtRate, fmtChange, niceName } from "../tooltip.js";
 
-const W = 640;
-const H = 600;
+// Normal size; in full screen the map is redrawn at the screen's size (main.js)
+const BASE_W = 640;
+const BASE_H = 600;
+let W = BASE_W;
+let H = BASE_H;
+let legendX = 14;
 const BREAKS = [5, 10, 20, 40, 80];
 // Single-hue red sequential palette (ColorBrewer "Reds"; red was asked for in
 // the week-3 peer feedback, see docs/comparacion_paletas.png). One color per
@@ -65,8 +69,10 @@ const EARTH_RADIUS_KM = 6371;
 let svg, zoomG, provinceLayer, paths, hatch, densityLayer, selectionLayer, features, data, statsByCode, baseByCode;
 let projMain, projGal, kmPerPx;
 
-export function initMap(container, _data) {
+export function initMap(container, _data, width, height) {
   data = _data;
+  W = width || BASE_W;
+  H = height || BASE_H;
   const topo = data.topo;
   const mainland = topojson.feature(topo, topo.objects.continente);
   const galapagos = topojson.feature(topo, topo.objects.galapagos);
@@ -95,6 +101,12 @@ export function initMap(container, _data) {
   // at the top left, at the same scale when it fits.
   projMain = d3.geoMercator().fitExtent([[190, 12], [W - 12, H - 12]], mainland);
   const inset = { x: 10, y: 12, w: 200, h: 170 };
+  // On a wide screen the height limits the mainland and fitExtent centers it,
+  // leaving a gap on each side. Moving the inset and legend right by that gap
+  // centers inset + mainland as one block.
+  const shift = Math.max(0, d3.geoPath(projMain).bounds(mainland)[0][0] - 190);
+  inset.x += shift;
+  legendX = 14 + shift;
   projGal = d3.geoMercator().fitExtent([[inset.x + 10, inset.y + 22], [inset.x + inset.w - 10, inset.y + inset.h - 10]], galapagos);
   const sameScale = projGal.scale() >= projMain.scale();
   if (sameScale) {
@@ -344,6 +356,7 @@ function onClick(event, d) {
 }
 
 function initZoom(container) {
+  d3.select(container).select(".zoom-controls").remove(); // redraw: no duplicate buttons
   const zoom = d3
     .zoom()
     .scaleExtent([1, 12])
@@ -387,7 +400,7 @@ function drawLegend() {
   const B = change ? CHANGE_BREAKS : BREAKS;
   const fmt = change ? (v) => (v > 0 ? `+${v}` : `${v}`.replace("-", "−")) : (v) => v;
   svg.select("g.legend").remove();
-  const lg = svg.append("g").attr("class", "legend").attr("transform", `translate(14, ${H - (change ? 296 : 252)})`);
+  const lg = svg.append("g").attr("class", "legend").attr("transform", `translate(${legendX}, ${H - (change ? 296 : 252)})`);
   lg.append("text").attr("class", "legend-title").attr("y", 0)
     .text(change ? `Cambio vs. ${BASE_PERIOD.join("–")} (por 100 mil)` : "Tasa por 100 mil hab./año");
 
@@ -409,6 +422,14 @@ function drawLegend() {
   row.append("rect").attr("width", 22).attr("height", 16).attr("fill", (d) => d.fill).attr("stroke", "#999").attr("stroke-width", 0.5);
   row.append("text").attr("x", 30).attr("y", 12).text((d) => d.label);
   provinceKey(lg, 14 + items.length * 22 + 8);
+  legendBackground(lg);
+}
+
+// White card behind the legend: when zoomed in, the map passes under it
+function legendBackground(lg) {
+  const b = lg.node().getBBox();
+  lg.insert("rect", ":first-child").attr("class", "legend-bg")
+    .attr("x", b.x - 8).attr("y", b.y - 6).attr("width", b.width + 16).attr("height", b.height + 12).attr("rx", 6);
 }
 
 // Legend row for the province borders, shared by both legends
@@ -422,7 +443,7 @@ function drawDensityLegend() {
   const fmt = (v) => `${v}`.replace(".", ",");
   const B = DENSITY_BREAKS;
   svg.select("g.legend").remove();
-  const lg = svg.append("g").attr("class", "legend").attr("transform", `translate(14, ${H - 230})`);
+  const lg = svg.append("g").attr("class", "legend").attr("transform", `translate(${legendX}, ${H - 230})`);
   lg.append("text").attr("class", "legend-title").attr("y", 0).text("Víctimas por año por 100 km²");
   const items = [
     { fill: ZERO_FILL, label: `< ${fmt(B[0])} o sin datos` },
@@ -437,4 +458,5 @@ function drawDensityLegend() {
   row.append("rect").attr("width", 22).attr("height", 16).attr("fill", (d) => d.fill).attr("stroke", "#999").attr("stroke-width", 0.5);
   row.append("text").attr("x", 30).attr("y", 12).text((d) => d.label);
   provinceKey(lg, 14 + items.length * 22);
+  legendBackground(lg);
 }

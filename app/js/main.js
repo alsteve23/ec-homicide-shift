@@ -12,7 +12,8 @@ const t0 = performance.now();
 
 loadData()
   .then((data) => {
-    initMap("#map", data);
+    // Map: fixed size normally (keeps its shape), screen size in full screen
+    responsive("#map", (sel, d, w, h) => initMap(sel, d, h ? w : 0, h), data);
     responsive("#timeline", initTimeline, data);
     responsive("#slope", initSlope, data);
     initSelectionBar(data);
@@ -35,13 +36,14 @@ loadData()
 // where the panel has the screen's height.
 // Re-running init is safe: listeners are namespaced (events.on("x.view"))
 // and replaced, and the views redraw selection and period from state.
-// The map keeps its fixed viewBox: fixed shape, and zoom state to preserve.
+// The map keeps its fixed size except in full screen (zoom resets on redraw).
 function responsive(selector, init, data) {
   const el = document.querySelector(selector);
   let last = "";
   new ResizeObserver(() => {
     const w = el.clientWidth;
-    const h = document.fullscreenElement?.contains(el) ? el.clientHeight : 0;
+    const controls = el.querySelector(".zoom-controls")?.offsetHeight ?? 0; // map buttons sit above its svg
+    const h = document.fullscreenElement?.contains(el) ? el.clientHeight - controls : 0;
     if (!w || `${w}x${h}` === last) return;
     last = `${w}x${h}`;
     el.querySelector(":scope > svg")?.remove();
