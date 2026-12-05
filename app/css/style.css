@@ -18,9 +18,10 @@ body {
   font: 15px/1.45 var(--font);
 }
 
-.site-header { max-width: 1400px; margin: 0 auto; padding: 18px 0 6px; }
+/* Title and question on one line (wraps on narrow screens) */
+.site-header { max-width: 1400px; margin: 0 auto; padding: 14px 0 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; }
 .site-header h1 { margin: 0; font-size: 1.6rem; letter-spacing: -0.01em; }
-.lede { margin: 4px 0 0; color: var(--muted); max-width: 80ch; }
+.lede { margin: 0; color: var(--muted); }
 
 /* Selection bar */
 .selection-bar {
@@ -30,7 +31,7 @@ body {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 12px;
-  padding: 8px 12px;
+  padding: 4px 12px;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -71,7 +72,8 @@ body {
   cursor: pointer;
 }
 #clear-selection:disabled { opacity: 0.5; cursor: default; }
-#selection-msg { color: #b00020; opacity: 0; transition: opacity 0.2s; flex-basis: 100%; font-size: 0.9rem; }
+/* Floats under the bar so it does not reserve an empty row */
+#selection-msg { position: absolute; top: 100%; left: 12px; margin-top: 4px; padding: 2px 8px; background: #fff; border-radius: 4px; color: #b00020; opacity: 0; pointer-events: none; transition: opacity 0.2s; font-size: 0.9rem; }
 #selection-msg.visible { opacity: 1; }
 .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; flex: none; }
 
@@ -88,6 +90,17 @@ body {
 @media (max-width: 1000px) {
   .grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Wide screens: map on the left, sticky (stays in view while the right
+   column scrolls from V2 to V3). Top offset = height of the sticky
+   selection bar; the map is capped so the whole panel fits the screen. */
+@media (min-width: 1001px) {
+  .grid { align-items: start; }
+  .grid .panel-map { grid-row: 1 / span 2; position: sticky; top: 52px; } /* .grid: beats the later .panel { position: relative } */
+  .panel-map .chart svg { max-height: calc(100vh - 230px); }
+}
+/* Direct labels may extend past the plot margins instead of being cut */
+.chart svg { overflow: visible; }
 .panel {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -160,7 +173,6 @@ path.canton.is-hover { stroke: #111; stroke-width: 1.4; }
 .hover-capture { fill: none; pointer-events: all; }
 .brush .selection { fill: var(--accent); fill-opacity: 0.25; stroke: var(--accent); }
 .brush .overlay { fill: #f0f0f0; }
-.brush-hint { font-size: 11px; fill: var(--muted); }
 
 /* Tooltip */
 .tooltip {
@@ -203,6 +215,22 @@ path.canton.is-hover { stroke: #111; stroke-width: 1.4; }
 .slope-hit path { fill: none; stroke: transparent; stroke-width: 7; cursor: pointer; pointer-events: stroke; }
 
 .check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); cursor: pointer; }
+
+/* One-line subtitle row: note + info disclosure + controls */
+.panel-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; position: relative; margin: 2px 0 4px; }
+.panel-sub .panel-note { margin: 0; }
+.panel-sub .check { margin-left: auto; }
+.info summary {
+  list-style: none; cursor: pointer; color: var(--accent); font-size: 1rem; line-height: 1;
+  padding: 2px 4px; border-radius: 4px;
+}
+.info summary::-webkit-details-marker { display: none; }
+.info summary:hover, .info summary:focus-visible { background: #eef5fb; }
+.info[open] > p {
+  position: absolute; z-index: 10; top: 100%; left: 0; right: 0; margin: 4px 0 0;
+  background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); font-size: 0.88rem; color: var(--ink);
+}
 
 /* Density coverage note (V1); warning style when coverage < 80% */
 #map-coverage:empty { display: none; }

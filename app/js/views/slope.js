@@ -21,16 +21,23 @@ import { events, toggleCanton, colorOf, isSelected, state, MIN_CASES, BASE_PERIO
 import { periodStats, nationalPeriodStats } from "../data.js";
 import { showTooltip, moveTooltip, hideTooltip, fmtInt, fmtRate, fmtChange, niceName } from "../tooltip.js";
 
-const W = 560;
-const H = 480;
+// Size in px: width from the panel on every init (see responsive() in main.js).
+// Taller ratio than V2: a flat chart hides the slopes, which are the message.
+let W = 760;
+let H = 380;
+const MIN_H = 200;
 const M = { top: 34, right: 150, bottom: 30, left: 150 };
 const TICKS = [0, 5, 10, 20, 40, 80, 160];
 
 let data, rows, national, x, y, gContext, gHit, gSel, gLabels, gHover;
 let showAll = false;
 
-export function initSlope(container, _data) {
+export function initSlope(container, _data, width, height) {
   data = _data;
+  if (width) {
+    W = width;
+    H = height ? Math.max(height, MIN_H) : Math.round(width * 0.65);
+  }
   rows = [...data.cantons.keys()].map((code) => {
     const annual = data.annualByCanton.get(code) || [];
     const base = periodStats(annual, BASE_PERIOD);

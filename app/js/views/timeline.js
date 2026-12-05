@@ -1,6 +1,6 @@
 // V2 - Monthly timeline of the 3-month annualized rate per 100k.
 // Requirements: R1 (monthly evolution, national + selected), R5 (2026 is
-// preliminary), and the brush that sets the period for V1 (and V4 later).
+// preliminary), and the brush that sets the period for V1.
 //
 // Encoding decisions (Munzner level 3):
 // - National line in gray as permanent context; selected cantons in their
@@ -13,17 +13,24 @@
 import { state, events, setPeriod, colorOf, FIRST_YEAR, LAST_YEAR, LAST_MONTH } from "../state.js";
 import { showTooltip, moveTooltip, hideTooltip, fmtRate, fmtMonth, niceName } from "../tooltip.js";
 
-const W = 760;
-const H = 420;
-const M = { top: 30, right: 130, bottom: 78, left: 52 };
+// Size in px: width from the panel on every init (see responsive() in main.js);
+// height from the aspect ratio, or the screen's height in full screen.
+let W = 760;
+let H = 360;
+const MIN_H = 180; // below this the plot is too flat to read
+const M = { top: 30, right: 130, bottom: 62, left: 52 };
 const BRUSH_H = 26;
 const PRELIM_START = new Date(Date.UTC(LAST_YEAR, 0, 1));
 const X_END = new Date(Date.UTC(LAST_YEAR, LAST_MONTH, 1)); // first day after the last month
 
 let data, svg, x, y, gLines, gLabels, gPeriod, gBrush, brush, yAxisG, hoverG, plotH;
 
-export function initTimeline(container, _data) {
+export function initTimeline(container, _data, width, height) {
   data = _data;
+  if (width) {
+    W = width;
+    H = height ? Math.max(height, MIN_H) : Math.round(width * 0.42);
+  }
   plotH = H - M.top - M.bottom;
 
   svg = d3
@@ -85,8 +92,6 @@ export function initTimeline(container, _data) {
 
   // Brush track
   const brushY = plotH + 30;
-  g.append("text").attr("class", "brush-hint").attr("x", 0).attr("y", brushY + BRUSH_H + 16)
-    .text("Arrastra sobre la franja para elegir el periodo (se ajusta a años completos). Afecta al mapa.");
   gBrush = g.append("g").attr("class", "brush").attr("transform", `translate(0,${brushY})`);
   brush = d3
     .brushX()
@@ -122,7 +127,9 @@ function update() {
   const list = series();
   const ymax = d3.max(list, (s) => d3.max(s.rows, (d) => d.rate3m)) || 1;
   y.domain([0, ymax * 1.05]).nice();
-  yAxisG.transition().duration(400).call(d3.axisLeft(y).ticks(6));
+  // Animate only rescales; the first draw (also after a resize redraw) is immediate
+  const axisTarget = yAxisG.selectAll(".tick").empty() ? yAxisG : yAxisG.transition().duration(400);
+  axisTarget.call(d3.axisLeft(y).ticks(6));
   yAxisG.selectAll(".tick line").attr("x2", W - M.left - M.right).attr("class", "grid");
 
   const line = d3

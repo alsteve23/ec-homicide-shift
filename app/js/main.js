@@ -11,8 +11,8 @@ const t0 = performance.now();
 loadData()
   .then((data) => {
     initMap("#map", data);
-    initTimeline("#timeline", data);
-    initSlope("#slope", data);
+    responsive("#timeline", initTimeline, data);
+    responsive("#slope", initSlope, data);
     initSelectionBar(data);
     initFullscreen();
     d3.select("#loading").remove();
@@ -22,6 +22,27 @@ loadData()
     console.error(err);
     d3.select("#loading").text("No se pudieron cargar los datos. Ejecuta la página con un servidor local (python -m http.server).");
   });
+
+// Redraw a chart at its panel's real width in px, so it fills the panel and
+// its text keeps the CSS size (a fixed viewBox only scales, leaving empty
+// bands and tiny text). Fires on load, window resize and full screen.
+// Height comes from the view's own aspect ratio, except in full screen,
+// where the panel has the screen's height.
+// Re-running init is safe: listeners are namespaced (events.on("x.view"))
+// and replaced, and the views redraw selection and period from state.
+// The map keeps its fixed viewBox: fixed shape, and zoom state to preserve.
+function responsive(selector, init, data) {
+  const el = document.querySelector(selector);
+  let last = "";
+  new ResizeObserver(() => {
+    const w = el.clientWidth;
+    const h = document.fullscreenElement?.contains(el) ? el.clientHeight : 0;
+    if (!w || `${w}x${h}` === last) return;
+    last = `${w}x${h}`;
+    el.querySelector("svg")?.remove();
+    init(selector, data, w, h);
+  }).observe(el);
+}
 
 // One full-screen button per view. Every chart uses a viewBox, so it rescales
 // on its own; Esc (native) or the same button exits.

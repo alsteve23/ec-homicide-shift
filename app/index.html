@@ -13,10 +13,7 @@
   <body>
     <header class="site-header">
       <h1>Cantón a Cantón</h1>
-      <p class="lede">
-        ¿Qué cantones escalaron en violencia homicida entre 2014–2018 y 2021–2026, y cuándo empezó la escalada?
-        Homicidios intencionales por cantón, Ecuador, enero de 2014 a agosto de 2026.
-      </p>
+      <p class="lede">¿Qué cantones escalaron en violencia homicida entre 2014–2018 y 2021–2026, y cuándo empezó la escalada?</p>
     </header>
 
     <section class="selection-bar" aria-label="Cantones seleccionados">
@@ -46,27 +43,34 @@
 
       <section class="panel panel-timeline">
         <h2>Evolución mensual</h2>
-        <p class="panel-note">En gris, el total nacional. 2026 (punteado) es parcial y preliminar.</p>
+        <p class="panel-note">Gris: total nacional. 2026 punteado: preliminar. Arrastra la franja inferior para cambiar el periodo del mapa.</p>
         <div id="timeline" class="chart"></div>
       </section>
 
       <section class="panel panel-slope">
         <h2>Tasa por cantón: 2014–2018 frente a 2021–2026</h2>
-        <p class="panel-note">
-          Cada línea es un cantón; la posición en una escala común permite comparar mejor que el color del mapa.
-          Se muestran los cantones con 20 víctimas o más en ambos periodos (<span id="slope-count"></span>) y los seleccionados.
-          Periodos fijos: no cambian con la línea de tiempo.
-        </p>
-        <label class="check"><input type="checkbox" id="slope-show-all" /> Mostrar los 221 cantones (líneas tenues: tasa inestable)</label>
+        <div class="panel-sub">
+          <p class="panel-note">Cada línea es un cantón. Periodos fijos.</p>
+          <!-- Native disclosure: keyboard accessible, no JS; opens as an overlay so the chart keeps its height -->
+          <details class="info">
+            <summary aria-label="Más información sobre el gráfico de pendientes">ⓘ</summary>
+            <p>
+              La posición en una escala común permite comparar mejor que el color del mapa.
+              Se muestran los cantones con 20 víctimas o más en ambos periodos (<span id="slope-count"></span>) y los seleccionados.
+              Los periodos son fijos: no cambian con la línea de tiempo.
+            </p>
+          </details>
+          <label class="check"><input type="checkbox" id="slope-show-all" /> Mostrar los 221 (tenues: tasa inestable)</label>
+        </div>
         <div id="slope" class="chart"></div>
       </section>
 
     </main>
 
     <footer class="site-footer">
-      Fuentes: Ministerio del Interior, <em>Homicidios Intencionales</em> (datosabiertos.gob.ec); INEC, proyecciones de
-      población (rev. 2024) y cartografía cantonal (2026). Solo se publican agregados por cantón. El motivo es una
-      presunción policial al momento del registro, no un hecho judicial.
+      Homicidios intencionales por cantón, enero 2014 – agosto 2026 (2026 preliminar). Fuentes: Ministerio del Interior,
+      <em>Homicidios Intencionales</em> (datosabiertos.gob.ec); INEC, proyecciones de población (rev. 2024) y cartografía
+      cantonal (2026). Solo se publican agregados.
     </footer>
 
     <script type="module" src="js/main.js"></script>
