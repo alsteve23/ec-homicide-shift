@@ -1,10 +1,12 @@
 // Entry point: load the data once, then start every view.
 import { loadData } from "./data.js";
-import { state, events, removeCanton, clearSelection, colorOf, MAX_SELECTED } from "./state.js";
+import { state, events, removeCanton, clearSelection, colorOf, MAX_SELECTED, BASE_PERIOD, RECENT_PERIOD } from "./state.js";
 import { initMap } from "./views/map.js";
 import { initTimeline } from "./views/timeline.js";
 import { initSlope } from "./views/slope.js";
-import { niceName } from "./tooltip.js";
+import { niceName, fmtRate } from "./tooltip.js";
+import { nationalPeriodStats } from "./data.js";
+import { ICONS } from "./icons.js";
 
 const t0 = performance.now();
 
@@ -14,6 +16,9 @@ loadData()
     responsive("#timeline", initTimeline, data);
     responsive("#slope", initSlope, data);
     initSelectionBar(data);
+    // Header context: same national rates as the slope chart, read from the data
+    d3.select("#ctx-base").text(fmtRate(nationalPeriodStats(data, BASE_PERIOD).rate));
+    d3.select("#ctx-recent").text(fmtRate(nationalPeriodStats(data, RECENT_PERIOD).rate));
     initFullscreen();
     d3.select("#loading").remove();
     console.info(`[perf] first render ${(performance.now() - t0).toFixed(0)} ms after start`);
@@ -39,7 +44,7 @@ function responsive(selector, init, data) {
     const h = document.fullscreenElement?.contains(el) ? el.clientHeight : 0;
     if (!w || `${w}x${h}` === last) return;
     last = `${w}x${h}`;
-    el.querySelector("svg")?.remove();
+    el.querySelector(":scope > svg")?.remove();
     init(selector, data, w, h);
   }).observe(el);
 }
@@ -60,7 +65,8 @@ function initFullscreen() {
   const isFull = (btn) => document.fullscreenElement === btn.parentNode;
   const sync = () =>
     buttons
-      .text(function () { return isFull(this) ? "✕ Salir" : "⛶"; })
+      .classed("is-exit", function () { return isFull(this); })
+      .html(function () { return isFull(this) ? `${ICONS.close}<span>Salir</span>` : ICONS.expand; })
       .attr("aria-label", function () { return isFull(this) ? "Salir de pantalla completa" : "Ver en pantalla completa"; });
   document.addEventListener("fullscreenchange", sync);
   sync();
@@ -81,7 +87,7 @@ function initSelectionBar(data) {
         const li = enter.append("li").attr("class", "chip");
         li.append("span").attr("class", "swatch");
         li.append("span").attr("class", "chip-name");
-        li.append("button").attr("type", "button").attr("class", "chip-remove").text("×");
+        li.append("button").attr("type", "button").attr("class", "chip-remove").html(ICONS.closeSmall);
         return li;
       })
       .call((li) => {

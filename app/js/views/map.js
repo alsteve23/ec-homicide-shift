@@ -26,6 +26,7 @@
 //   and a warning is shown. Cantons stay on top, transparent, so hover,
 //   click and selection keep working.
 
+import { ICONS } from "../icons.js";
 import { state, events, toggleCanton, setMetric, colorOf, isSelected, MIN_CASES, LAST_YEAR, LAST_MONTH, BASE_PERIOD } from "../state.js";
 import { periodStats, nationalPeriodStats } from "../data.js";
 import { showTooltip, moveTooltip, hideTooltip, fmtInt, fmtRate, fmtChange, niceName } from "../tooltip.js";
@@ -340,10 +341,10 @@ function initZoom(container) {
     .on("zoom", (event) => zoomG.attr("transform", event.transform));
   svg.call(zoom).on("dblclick.zoom", null);
   const bar = d3.select(container).insert("div", "svg").attr("class", "zoom-controls");
-  const btn = (label, aria, fn) => bar.append("button").attr("type", "button").attr("aria-label", aria).text(label).on("click", fn);
-  btn("+", "Acercar", () => svg.transition().duration(300).call(zoom.scaleBy, 2));
-  btn("−", "Alejar", () => svg.transition().duration(300).call(zoom.scaleBy, 0.5));
-  btn("Restablecer", "Restablecer zoom", () => svg.transition().duration(300).call(zoom.transform, d3.zoomIdentity));
+  const btn = (html, aria, fn) => bar.append("button").attr("type", "button").attr("aria-label", aria).attr("title", aria).html(html).on("click", fn);
+  btn(ICONS.plus, "Acercar", () => svg.transition().duration(300).call(zoom.scaleBy, 2));
+  btn(ICONS.minus, "Alejar", () => svg.transition().duration(300).call(zoom.scaleBy, 0.5));
+  btn(ICONS.reset, "Restablecer zoom", () => svg.transition().duration(300).call(zoom.transform, d3.zoomIdentity));
 }
 
 // Metric buttons live in index.html (#metric-selector); they only call setMetric.

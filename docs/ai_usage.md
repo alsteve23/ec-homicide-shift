@@ -9,3 +9,5 @@
 2026-12-04, Claude (code mode): pros and cons of removing the victim-profile view (V4) after the in-class feedback; removal from the app and documentation updates drafted by Claude. Decision and its justification by the author (narrowed analytical question, R4 moved to future work).
 
 2026-12-04, Claude (code mode): dashboard layout after removing V4 (sticky map on the left, timeline and slope chart stacked on the right), charts redrawn at their panel's real size, compact header with an info disclosure for the slope-chart note, and short common names for six long canton names. Alternatives presented by Claude; layout option, note placement and the short names chosen by the author, who tested each change before commit.
+
+2026-12-04, Claude (code mode): visual refinement of the interface (self-hosted Public Sans font, surface and color tokens, inline SVG icons for buttons, segmented metric control, header with the national rate context line). Options presented by Claude; tone, typeface and header layout chosen by the author, who tested the result before commit.

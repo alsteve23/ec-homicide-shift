@@ -60,7 +60,7 @@ export function initTimeline(container, _data, width, height) {
   g.append("text")
     .attr("class", "prelim-label")
     .attr("x", x(PRELIM_START) + 4)
-    .attr("y", 12)
+    .attr("y", plotH - 6) // bottom of the band: the top is where line-end labels go
     .text("2026 prelim.");
 
   g.append("g")

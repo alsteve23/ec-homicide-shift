@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Cantón a Cantón: homicidios intencionales en Ecuador, 2014–2026</title>
     <link rel="icon" href="data:," />
+    <link rel="preload" href="fonts/public-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="css/style.css" />
     <!-- Pinned versions (no ranges, no @latest) -->
     <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
@@ -12,8 +13,11 @@
   </head>
   <body>
     <header class="site-header">
-      <h1>Cantón a Cantón</h1>
-      <p class="lede">¿Qué cantones escalaron en violencia homicida entre 2014–2018 y 2021–2026, y cuándo empezó la escalada?</p>
+      <div class="title-row">
+        <h1>Cantón a Cantón</h1>
+        <p class="question">¿Qué cantones escalaron en violencia homicida entre 2014–2018 y 2021–2026, y cuándo empezó la escalada?</p>
+      </div>
+      <p class="lede" id="national-context">La tasa nacional pasó de <b id="ctx-base">…</b> a <b id="ctx-recent">…</b> homicidios por 100 mil habitantes al año.</p>
     </header>
 
     <section class="selection-bar" aria-label="Cantones seleccionados">
@@ -53,7 +57,7 @@
           <p class="panel-note">Cada línea es un cantón. Periodos fijos.</p>
           <!-- Native disclosure: keyboard accessible, no JS; opens as an overlay so the chart keeps its height -->
           <details class="info">
-            <summary aria-label="Más información sobre el gráfico de pendientes">ⓘ</summary>
+            <summary aria-label="Más información sobre el gráfico de pendientes"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg></summary>
             <p>
               La posición en una escala común permite comparar mejor que el color del mapa.
               Se muestran los cantones con 20 víctimas o más en ambos periodos (<span id="slope-count"></span>) y los seleccionados.
