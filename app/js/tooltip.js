@@ -48,7 +48,19 @@ export const fmtMonth = d3.timeFormatLocale({
 
 // Canton names come in upper case from the source; title-case them for display.
 const LOWER = new Set(["de", "del", "la", "las", "los", "y", "el"]);
+// Official names too long for labels -> the name people use (all views).
+const SHORT = new Map([
+  ["DISTRITO METROPOLITANO DE QUITO", "Quito"],
+  ["ALFREDO BAQUERIZO MORENO (JUJÁN)", "Jujan"],
+  ["SAN JACINTO DE YAGUACHI", "Yaguachi"],
+  ["CORONEL MARCELINO MARIDUEÑA", "Marcelino Maridueña"],
+  ["CARLOS JULIO AROSEMENA TOLA", "Arosemena Tola"],
+  ["GENERAL ANTONIO ELIZALDE", "Bucay"],
+]);
+
 export function niceName(name) {
+  name = name.trim().replace(/\s+/g, " "); // the source has double spaces
+  if (SHORT.has(name)) return SHORT.get(name);
   return name
     .toLowerCase()
     .split(" ")
