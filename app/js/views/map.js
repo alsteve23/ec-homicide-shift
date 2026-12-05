@@ -62,7 +62,7 @@ const MIN_COVERAGE = 0.8;
 const GALAPAGOS_MAX_LON = -85; // cells west of this are drawn in the inset
 const EARTH_RADIUS_KM = 6371;
 
-let svg, zoomG, paths, hatch, densityLayer, selectionLayer, features, data, statsByCode, baseByCode;
+let svg, zoomG, provinceLayer, paths, hatch, densityLayer, selectionLayer, features, data, statsByCode, baseByCode;
 let projMain, projGal, kmPerPx;
 
 export function initMap(container, _data) {
@@ -149,6 +149,16 @@ export function initMap(container, _data) {
 
   // Hatch overlay for unstable rates (no pointer events: clicks go to the canton)
   hatch = zoomG.append("g").attr("class", "hatch-layer").attr("pointer-events", "none");
+  // Province borders (professor's feedback: show the province level when
+  // zoomed out). Only borders between cantons of different provinces (first
+  // two digits of the code); rates stay per canton.
+  // ponytail: borders only, not semantic zoom (no province rates); see paper notes.
+  const sameProvince = (a, b) => a.properties.codigo_canton.slice(0, 2) === b.properties.codigo_canton.slice(0, 2);
+  provinceLayer = zoomG
+    .append("path")
+    .attr("class", "province-borders")
+    .attr("pointer-events", "none")
+    .attr("d", pathMain(topojson.mesh(topo, topo.objects.continente, (a, b) => a !== b && !sameProvince(a, b))));
   // Outlines of selected cantons, drawn on top
   selectionLayer = zoomG.append("g").attr("class", "selection-layer").attr("pointer-events", "none");
 
@@ -338,7 +348,11 @@ function initZoom(container) {
     .zoom()
     .scaleExtent([1, 12])
     .translateExtent([[0, 0], [W, H]])
-    .on("zoom", (event) => zoomG.attr("transform", event.transform));
+    .on("zoom", (event) => {
+      zoomG.attr("transform", event.transform);
+      // Strong when zoomed out, faint when zoomed in (cantons take over)
+      provinceLayer.style("opacity", Math.max(0.3, 1 - (event.transform.k - 1) / 4));
+    });
   svg.call(zoom).on("dblclick.zoom", null);
   const bar = d3.select(container).insert("div", "svg").attr("class", "zoom-controls");
   const btn = (html, aria, fn) => bar.append("button").attr("type", "button").attr("aria-label", aria).attr("title", aria).html(html).on("click", fn);
@@ -373,7 +387,7 @@ function drawLegend() {
   const B = change ? CHANGE_BREAKS : BREAKS;
   const fmt = change ? (v) => (v > 0 ? `+${v}` : `${v}`.replace("-", "−")) : (v) => v;
   svg.select("g.legend").remove();
-  const lg = svg.append("g").attr("class", "legend").attr("transform", `translate(14, ${H - (change ? 274 : 230)})`);
+  const lg = svg.append("g").attr("class", "legend").attr("transform", `translate(14, ${H - (change ? 296 : 252)})`);
   lg.append("text").attr("class", "legend-title").attr("y", 0)
     .text(change ? `Cambio vs. ${BASE_PERIOD.join("–")} (por 100 mil)` : "Tasa por 100 mil hab./año");
 
@@ -394,13 +408,21 @@ function drawLegend() {
   row.filter((d) => d.under).append("rect").attr("width", 22).attr("height", 16).attr("fill", (d) => d.under);
   row.append("rect").attr("width", 22).attr("height", 16).attr("fill", (d) => d.fill).attr("stroke", "#999").attr("stroke-width", 0.5);
   row.append("text").attr("x", 30).attr("y", 12).text((d) => d.label);
+  provinceKey(lg, 14 + items.length * 22 + 8);
+}
+
+// Legend row for the province borders, shared by both legends
+function provinceKey(lg, y) {
+  const k = lg.append("g").attr("class", "item").attr("transform", `translate(0, ${y})`);
+  k.append("line").attr("class", "province-borders").attr("x1", 0).attr("x2", 22).attr("y1", 8).attr("y2", 8);
+  k.append("text").attr("x", 30).attr("y", 12).text("Límite provincial");
 }
 
 function drawDensityLegend() {
   const fmt = (v) => `${v}`.replace(".", ",");
   const B = DENSITY_BREAKS;
   svg.select("g.legend").remove();
-  const lg = svg.append("g").attr("class", "legend").attr("transform", `translate(14, ${H - 208})`);
+  const lg = svg.append("g").attr("class", "legend").attr("transform", `translate(14, ${H - 230})`);
   lg.append("text").attr("class", "legend-title").attr("y", 0).text("Víctimas por año por 100 km²");
   const items = [
     { fill: ZERO_FILL, label: `< ${fmt(B[0])} o sin datos` },
@@ -414,4 +436,5 @@ function drawDensityLegend() {
     .attr("transform", (_, i) => `translate(0, ${14 + i * 22})`);
   row.append("rect").attr("width", 22).attr("height", 16).attr("fill", (d) => d.fill).attr("stroke", "#999").attr("stroke-width", 0.5);
   row.append("text").attr("x", 30).attr("y", 12).text((d) => d.label);
+  provinceKey(lg, 14 + items.length * 22);
 }

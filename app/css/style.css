@@ -178,6 +178,7 @@ path.canton.is-zero { stroke: #9a9a9a; stroke-width: 0.6; }
 .is-density path.canton { stroke: #b5b5b5; stroke-width: 0.5; }
 .density-layer path { stroke: none; }
 path.canton.is-hover { stroke: #111; stroke-width: 1.4; }
+.province-borders { fill: none; stroke: #3a4048; stroke-width: 1.1; stroke-linejoin: round; }
 .selection-layer path { fill: none; stroke-linejoin: round; }
 .selection-layer .sel-halo { stroke: hsl(0, 0%, 7%); stroke-width: 5; }
 .selection-layer .sel-stroke { stroke-width: 2.5; }
