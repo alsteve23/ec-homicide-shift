@@ -4,8 +4,8 @@
 // R5 (uncertainty).
 //
 // Encoding decisions (Munzner level 3):
-// - Rate classes with fixed breaks (doubling: 5, 10, 20, 40, 80 per 100k), so
-//   colors stay comparable when the brushed period changes.
+// - Rate classes with fixed breaks (doubling: 5, 10, 20, 40, 80, 160 per 100k),
+//   so colors stay comparable when the brushed period changes.
 // - Darker = higher rate (sequential reds with monotonic lightness).
 // - Zero victims -> white (a true zero, not missing data).
 // - Fewer than MIN_CASES victims in the period -> hatched (unstable rate).
@@ -37,23 +37,30 @@ const BASE_H = 600;
 let W = BASE_W;
 let H = BASE_H;
 let legendX = 14;
-const BREAKS = [5, 10, 20, 40, 80];
+// 160 added after peer review round 1 (2026-12-06): with 80 as the top break,
+// 18 cantons shared the darkest class in 2021-2026 and the maximum
+// (Puebloviejo, 190.6) could not be found by color (task T1).
+const BREAKS = [5, 10, 20, 40, 80, 160];
 // Single-hue red sequential palette (ColorBrewer "Reds"; red was asked for in
 // the week-3 peer feedback, see docs/comparacion_paletas.png). One color per
 // class, light -> dark, with no hue change (the previous gray -> red ramp read
-// as two categories). The lightest Reds tone is skipped so that the first
+// as two categories). Reds-9 without its two lightest tones, so that the first
 // class stays distinct from the white zero fill.
-// CIELAB L* 81, 71, 63, 49, 35, 20 (deuteranopia: 83, 74, 67, 54, 39, 23):
-// lightness is monotonic, so the order still reads without hue.
-const COLORS = ["#fcbba1", "#fc9272", "#fb6a4a", "#de2d26", "#a50f15", "#67000d"];
+// CIELAB L* 81, 71, 63, 54, 43, 35, 20 (adjacent dE >= 11): lightness is
+// monotonic, so the order still reads without hue.
+const COLORS = ["#fcbba1", "#fc9272", "#fb6a4a", "#ef3b2c", "#cb181d", "#a50f15", "#67000d"];
+// Density keeps its six classes (one color per DENSITY_BREAKS threshold)
+const DENSITY_COLORS = ["#fcbba1", "#fc9272", "#fb6a4a", "#de2d26", "#a50f15", "#67000d"];
 const ZERO_FILL = "#ffffff";
 
 const color = d3.scaleThreshold().domain(BREAKS).range(COLORS);
 
 // Change vs. base period (points per 100k per year). Asymmetric breaks: the
 // distribution is mostly increases (median +6.6, p90 +61 for 2021-2026).
-const CHANGE_BREAKS = [-10, -2, 2, 10, 20, 40, 80];
-const CHANGE_COLORS = ["#2166ac", "#92c5de", "#e6e6e6", "#fddbc7", "#f4a582", "#d6604d", "#b2182b", "#67001f"];
+// 160 added with the rate break (Puebloviejo +178.5; next is +115.5).
+// Red side L* 90, 75, 55, 38, 29, 13 (RdBu, with its darkest red split in two).
+const CHANGE_BREAKS = [-10, -2, 2, 10, 20, 40, 80, 160];
+const CHANGE_COLORS = ["#2166ac", "#92c5de", "#e6e6e6", "#fddbc7", "#f4a582", "#d6604d", "#b2182b", "#8a0c26", "#4a0016"];
 const changeColor = d3.scaleThreshold().domain(CHANGE_BREAKS).range(CHANGE_COLORS);
 
 // Density: Gaussian kernel sd (km), wider than a grid cell so cells do not
@@ -287,7 +294,7 @@ function drawDensity() {
     .data(contours)
     .join("path")
     .attr("d", d3.geoPath())
-    .attr("fill", (_, i) => COLORS[i]);
+    .attr("fill", (_, i) => DENSITY_COLORS[i]);
 
   const pct = fmtRate(100 * coverage);
   coverageNote.classed("is-warning", low).text(
@@ -400,7 +407,7 @@ function drawLegend() {
   const B = change ? CHANGE_BREAKS : BREAKS;
   const fmt = change ? (v) => (v > 0 ? `+${v}` : `${v}`.replace("-", "−")) : (v) => v;
   svg.select("g.legend").remove();
-  const lg = svg.append("g").attr("class", "legend").attr("transform", `translate(${legendX}, ${H - (change ? 296 : 252)})`);
+  const lg = svg.append("g").attr("class", "legend").attr("transform", `translate(${legendX}, ${H - (change ? 318 : 274)})`);
   lg.append("text").attr("class", "legend-title").attr("y", 0)
     .text(change ? `Cambio vs. ${BASE_PERIOD.join("–")} (por 100 mil)` : "Tasa por 100 mil hab./año");
 
@@ -447,7 +454,7 @@ function drawDensityLegend() {
   lg.append("text").attr("class", "legend-title").attr("y", 0).text("Víctimas por año por 100 km²");
   const items = [
     { fill: ZERO_FILL, label: `< ${fmt(B[0])} o sin datos` },
-    ...COLORS.map((c, i) => ({ fill: c, label: i === COLORS.length - 1 ? `≥ ${fmt(B[i])}` : `${fmt(B[i])} a < ${fmt(B[i + 1])}` })),
+    ...DENSITY_COLORS.map((c, i) => ({ fill: c, label: i === DENSITY_COLORS.length - 1 ? `≥ ${fmt(B[i])}` : `${fmt(B[i])} a < ${fmt(B[i + 1])}` })),
   ];
   const row = lg
     .selectAll("g.item")
