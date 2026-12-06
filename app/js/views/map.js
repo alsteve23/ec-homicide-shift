@@ -6,6 +6,8 @@
 // Encoding decisions (Munzner level 3):
 // - Rate classes with fixed breaks (doubling: 5, 10, 20, 40, 80, 160 per 100k),
 //   so colors stay comparable when the brushed period changes.
+// - Legend filter: hovering/clicking a legend class dims every other canton
+//   (finding the few cantons of the top class, task T1).
 // - Darker = higher rate (sequential reds with monotonic lightness).
 // - Zero victims -> white (a true zero, not missing data).
 // - Fewer than MIN_CASES victims in the period -> hatched (unstable rate).
@@ -244,6 +246,7 @@ function update() {
     .attr("d", (d) => d.d)
     .attr("fill", "url(#hatch)");
 
+  if (!isDensity()) applyLegendFilter(legendFilter);
   updateSelection();
   console.info(`[perf] map update ${(performance.now() - t0).toFixed(1)} ms`);
 }
@@ -401,35 +404,72 @@ function initMetricSelector() {
 }
 
 function drawLegend() {
+  legendFilter = null; // a new metric has other classes
+  applyLegendFilter(null);
   if (isDensity()) return drawDensityLegend();
   const change = isChange();
   const C = change ? CHANGE_COLORS : COLORS;
   const B = change ? CHANGE_BREAKS : BREAKS;
   const fmt = change ? (v) => (v > 0 ? `+${v}` : `${v}`.replace("-", "−")) : (v) => v;
-  svg.select("g.legend").remove();
-  const lg = svg.append("g").attr("class", "legend").attr("transform", `translate(${legendX}, ${H - (change ? 318 : 274)})`);
-  lg.append("text").attr("class", "legend-title").attr("y", 0)
-    .text(change ? `Cambio vs. ${BASE_PERIOD.join("–")} (por 100 mil)` : "Tasa por 100 mil hab./año");
-
   const items = [
-    { fill: ZERO_FILL, label: change ? "0 en ambos periodos" : "0 (sin homicidios)" },
+    { key: ZERO_FILL, fill: ZERO_FILL, label: change ? "0 en ambos periodos" : "0 (sin homicidios)" },
     ...C.map((c, i) => ({
+      key: c,
       fill: c,
       label: i === 0 ? `< ${fmt(B[0])}` : i === C.length - 1 ? `≥ ${fmt(B[i - 1])}` : `${fmt(B[i - 1])} a < ${fmt(B[i])}`,
     })),
-    { fill: "url(#hatch)", under: C[change ? 4 : 2], label: `< ${MIN_CASES} víctimas (inestable)` },
+    { key: "hatch", fill: "url(#hatch)", under: C[change ? 4 : 2], label: `< ${MIN_CASES} víctimas (inestable)` },
   ];
+  svg.select("g.legend").remove();
+  const lg = svg.append("g").attr("class", "legend").attr("transform", `translate(${legendX}, ${H - 94 - items.length * 22})`);
+  lg.append("text").attr("class", "legend-title").attr("y", 0)
+    .text(change ? `Cambio vs. ${BASE_PERIOD.join("–")} (por 100 mil)` : "Tasa por 100 mil hab./año");
+
   const row = lg
     .selectAll("g.item")
     .data(items)
     .join("g")
-    .attr("class", "item")
-    .attr("transform", (_, i) => `translate(0, ${14 + i * 22 + (i === items.length - 1 ? 8 : 0)})`);
+    .attr("class", "item legend-class")
+    .attr("role", "button")
+    .attr("tabindex", 0)
+    .attr("aria-label", (d) => `Resaltar cantones: ${d.label}`)
+    .attr("transform", (_, i) => `translate(0, ${14 + i * 22 + (i === items.length - 1 ? 8 : 0)})`)
+    // Hover previews a class; click (or Enter) locks it until clicked again
+    .on("pointerenter", (_, d) => applyLegendFilter(d.key))
+    .on("pointerleave", () => applyLegendFilter(legendFilter))
+    .on("click", (event, d) => {
+      event.stopPropagation();
+      legendFilter = legendFilter === d.key ? null : d.key;
+      applyLegendFilter(legendFilter);
+    })
+    .on("keydown", function (event, d) {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        this.dispatchEvent(new MouseEvent("click"));
+      }
+    });
+  // Wide invisible hit area, so the label is clickable too, not only the swatch
+  row.append("rect").attr("class", "legend-hit").attr("x", -4).attr("y", -3).attr("width", 190).attr("height", 22);
   row.filter((d) => d.under).append("rect").attr("width", 22).attr("height", 16).attr("fill", (d) => d.under);
-  row.append("rect").attr("width", 22).attr("height", 16).attr("fill", (d) => d.fill).attr("stroke", "#999").attr("stroke-width", 0.5);
+  row.append("rect").attr("class", "swatch").attr("width", 22).attr("height", 16).attr("fill", (d) => d.fill).attr("stroke", "#999").attr("stroke-width", 0.5);
   row.append("text").attr("x", 30).attr("y", 12).text((d) => d.label);
   provinceKey(lg, 14 + items.length * 22 + 8);
+  lg.append("text").attr("class", "legend-hint").attr("y", 14 + items.length * 22 + 8 + 34)
+    .text("Clic en un color: resaltar esos cantones");
   legendBackground(lg);
+}
+
+// Legend filter (R2): dim every canton outside one class, so a class with few
+// or small cantons (e.g. the top one) can be found without scanning the map.
+// Key = the class fill, or "hatch" for unstable rates. Survives period changes
+// (update() reapplies it); reset when the metric changes.
+let legendFilter = null;
+
+function applyLegendFilter(key) {
+  const out = (d) => key != null && (key === "hatch" ? !isUnstable(d.code) : fillOf(d.code) !== key);
+  paths.classed("is-dimmed", out);
+  hatch.selectAll("path").classed("is-dimmed", out);
+  svg.selectAll("g.legend-class").classed("is-active", (d) => d.key === legendFilter);
 }
 
 // White card behind the legend: when zoomed in, the map passes under it

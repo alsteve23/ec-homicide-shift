@@ -197,6 +197,15 @@ path.canton.is-hover { stroke: #111; stroke-width: 1.4; }
 .inset-label { font-size: 11px; fill: var(--muted); }
 .legend text { font-size: 11.5px; fill: var(--ink); }
 .legend .legend-title { font-weight: 700; font-size: 12px; }
+.legend .legend-hint { font-size: 10.5px; fill: var(--muted); font-style: italic; }
+/* Legend filter: other cantons fade to gray-ish so the class stands out */
+.legend-class { cursor: pointer; outline: none; }
+.legend-hit { fill: transparent; }
+.legend-class:hover .legend-hit, .legend-class:focus-visible .legend-hit { fill: var(--hover); }
+.legend-class.is-active .legend-hit { fill: var(--hover); stroke: var(--ink); stroke-width: 1; rx: 3px; }
+.legend-class.is-active text { font-weight: 700; }
+path.canton.is-dimmed, .hatch-layer path.is-dimmed { opacity: 0.12; }
+path.canton { transition: opacity 120ms ease-out; }
 
 /* V2 timeline */
 .axis text { font-size: 11px; fill: var(--muted); }
