@@ -1,6 +1,6 @@
 // Entry point: load the data once, then start every view.
 import { loadData } from "./data.js";
-import { state, events, removeCanton, clearSelection, colorOf, MAX_SELECTED, BASE_PERIOD, RECENT_PERIOD } from "./state.js";
+import { state, events, removeCanton, clearSelection, colorOf, toggleCanton, isSelected, MAX_SELECTED, BASE_PERIOD, RECENT_PERIOD } from "./state.js";
 import { initMap } from "./views/map.js";
 import { initTimeline } from "./views/timeline.js";
 import { initSlope } from "./views/slope.js";
@@ -17,6 +17,7 @@ loadData()
     responsive("#timeline", initTimeline, data);
     responsive("#slope", initSlope, data);
     initSelectionBar(data);
+    initSearch(data);
     // Header context: same national rates as the slope chart, read from the data
     d3.select("#ctx-base").text(fmtRate(nationalPeriodStats(data, BASE_PERIOD).rate));
     d3.select("#ctx-recent").text(fmtRate(nationalPeriodStats(data, RECENT_PERIOD).rate));
@@ -112,4 +113,93 @@ function initSelectionBar(data) {
     msgTimer = setTimeout(() => d3.select("#selection-msg").classed("visible", false), 2500);
   });
   render();
+}
+
+// Search box (peer review P1: small cantons such as Putumayo are hard to find
+// on the map). Matching ignores case and accents ("duran" finds Durán) and
+// covers both the short and the official name ("bucay", "elizalde").
+const PROVINCES = ["Azuay", "Bolívar", "Cañar", "Carchi", "Cotopaxi", "Chimborazo", "El Oro", "Esmeraldas", "Guayas", "Imbabura", "Loja", "Los Ríos", "Manabí", "Morona Santiago", "Napo", "Pastaza", "Pichincha", "Tungurahua", "Zamora Chinchipe", "Galápagos", "Sucumbíos", "Orellana", "Santo Domingo de los Tsáchilas", "Santa Elena"];
+const fold = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+const MAX_RESULTS = 8;
+
+function initSearch(data) {
+  const input = d3.select("#search");
+  const list = d3.select("#search-list");
+  const entries = [...data.cantons.values()]
+    .map((c) => {
+      const name = niceName(c.canton);
+      return { code: c.code, name, province: PROVINCES[+c.province - 1] ?? "", words: fold(`${name} ${c.canton}`).split(" "), key: fold(`${name} ${c.canton}`) };
+    })
+    .sort((a, b) => d3.ascending(a.name, b.name));
+  let results = [];
+  let active = -1;
+
+  // Name starts with the query first, then a word starts with it, then anywhere
+  function search(q) {
+    q = fold(q);
+    if (!q) return [];
+    const rank = (e) => (e.key.startsWith(q) ? 0 : e.words.some((w) => w.startsWith(q)) || e.key.includes(` ${q}`) ? 1 : e.key.includes(q) ? 2 : 3);
+    return entries.map((e) => [rank(e), e]).filter(([r]) => r < 3).sort((a, b) => a[0] - b[0]).slice(0, MAX_RESULTS).map(([, e]) => e);
+  }
+
+  function render() {
+    const open = results.length > 0 || fold(input.property("value")) !== "";
+    list.attr("hidden", open ? null : true);
+    input.attr("aria-expanded", open).attr("aria-activedescendant", active >= 0 ? `search-opt-${results[active].code}` : null);
+    if (!open) return;
+    if (!results.length) {
+      list.html("").append("li").attr("class", "search-empty").text("Ningún cantón coincide");
+      return;
+    }
+    list.select(".search-empty").remove();
+    list
+      .selectAll("li")
+      .data(results, (d) => d.code)
+      .join("li")
+      .attr("role", "option")
+      .attr("id", (d) => `search-opt-${d.code}`)
+      .attr("aria-selected", (_, i) => i === active)
+      .classed("active", (_, i) => i === active)
+      .classed("chosen", (d) => isSelected(d.code))
+      .html((d) => `<span>${d.name}</span><small>${d.province}${isSelected(d.code) ? " · ya seleccionado" : ""}</small>`)
+      .on("mousedown", (event) => event.preventDefault()) // keep focus in the input
+      .on("click", (_, d) => choose(d));
+  }
+
+  function choose(d) {
+    if (!isSelected(d.code)) toggleCanton(d.code); // never removes: chips do that
+    input.property("value", "");
+    results = [];
+    active = -1;
+    render();
+  }
+
+  input
+    .on("input", () => {
+      results = search(input.property("value"));
+      active = results.length ? 0 : -1;
+      render();
+    })
+    .on("keydown", (event) => {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        if (!results.length) return;
+        event.preventDefault();
+        active = (active + (event.key === "ArrowDown" ? 1 : -1) + results.length) % results.length;
+        render();
+      } else if (event.key === "Enter" && active >= 0) {
+        event.preventDefault();
+        choose(results[active]);
+      } else if (event.key === "Escape") {
+        input.property("value", "");
+        results = [];
+        active = -1;
+        render();
+      }
+    })
+    .on("blur", () => {
+      results = [];
+      active = -1;
+      list.attr("hidden", true);
+      input.attr("aria-expanded", false).attr("aria-activedescendant", null);
+    });
 }

@@ -67,6 +67,15 @@ b, strong { font-weight: 700; }
 .selection-title { font-weight: 700; }
 #selection-count { color: var(--muted); font-weight: 400; }
 #selection-chips { display: contents; list-style: none; }
+.search { position: relative; }
+#search { width: 200px; padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: 999px; font: inherit; font-size: 0.92rem; background: #fff; color: var(--ink); }
+#search:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#search-list { position: absolute; top: calc(100% + 4px); left: 0; z-index: 10; min-width: 260px; margin: 0; padding: 4px; list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgba(22, 25, 29, 0.12); }
+#search-list li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 8px; border-radius: 5px; cursor: pointer; }
+#search-list li small { color: var(--muted); }
+#search-list li.active { background: var(--accent-soft); }
+#search-list li.chosen span { color: var(--muted); }
+#search-list .search-empty { color: var(--muted); cursor: default; }
 .chip {
   display: inline-flex;
   align-items: center;

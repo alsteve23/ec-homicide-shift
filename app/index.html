@@ -22,8 +22,13 @@
 
     <section class="selection-bar" aria-label="Cantones seleccionados">
       <span class="selection-title">Selección <span id="selection-count"></span></span>
+      <div class="search">
+        <input id="search" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-list"
+          placeholder="Buscar cantón…" autocomplete="off" spellcheck="false" aria-label="Buscar cantón por nombre" />
+        <ul id="search-list" role="listbox" aria-label="Cantones encontrados" hidden></ul>
+      </div>
       <ul id="selection-chips"></ul>
-      <span id="selection-empty">Haz clic en un cantón del mapa o de las pendientes para compararlo (máximo 5).</span>
+      <span id="selection-empty">Busca un cantón o haz clic en el mapa o en las pendientes para compararlo (máximo 5).</span>
       <button id="clear-selection" type="button">Limpiar</button>
       <span id="selection-msg" role="alert"></span>
     </section>
