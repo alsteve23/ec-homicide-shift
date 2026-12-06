@@ -14,9 +14,11 @@ export const LAST_MONTH = 8;
 export const MAX_SELECTED = 5;
 export const MIN_CASES = 20; // fewer victims in the period -> unstable rate (R5)
 
-// Okabe-Ito colors, assigned in order to selection slots (black and yellow
-// are left out: black is the outline color and yellow has poor contrast on white).
-export const SELECTION_COLORS = ["#E69F00", "#0072B2", "#009E73", "#CC79A7", "#D55E00"];
+// Selection colors, assigned in order to slots. Okabe-Ito without its warm
+// hues: orange and vermillion vanish on the red choropleth and orange/yellow
+// have poor contrast on white (peer review P1, 2026-12-04). Black is the
+// outline color, so the fifth slot is Paul Tol's indigo.
+export const SELECTION_COLORS = ["#0072B2", "#009E73", "#CC79A7", "#332288", "#56B4E9"];
 
 export const BASE_PERIOD = [2014, 2018];
 export const RECENT_PERIOD = [2021, 2026];
