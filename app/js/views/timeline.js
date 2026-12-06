@@ -4,7 +4,7 @@
 //
 // Encoding decisions (Munzner level 3):
 // - National line in gray as permanent context; selected cantons in their
-//   Okabe-Ito color with a direct label at the line end (not color alone).
+//   selection color with a direct label at the line end (not color alone).
 // - 2026 drawn dashed and on a shaded band: partial and preliminary data.
 // - The brush lives on its own track under the x axis so it does not compete
 //   with hover, and it snaps to whole years because rates use annual

@@ -13,7 +13,7 @@
 //   221) by default: drawing all 221 lines over-plotted the chart, and the
 //   hidden ones rest on unstable rates anyway (R5). A checkbox shows all of
 //   them (unstable ones fainter). Selected cantons are always drawn.
-// - Selected cantons in their Okabe-Ito color with direct labels.
+// - Selected cantons in their selection color with direct labels.
 // - Periods are fixed (the question compares these two); the brush does not
 //   affect this view.
 

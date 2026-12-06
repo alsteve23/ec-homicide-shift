@@ -14,7 +14,7 @@ Interactive visualization of intentional homicide victims by canton (221 cantons
 | V2 Monthly timeline | 3-month annualized rate per 100k: national line in gray, selected cantons in color; 2026 dashed (preliminary). The brush (snapped to whole years) sets the period for V1. | R1, R5 |
 | V3 Slope chart | Base vs. recent rate for every canton on a common symlog scale, with the national line. Faint lines rest on fewer than 20 victims. | R2, R3 |
 
-Coordination: clicking a canton in V1 or V3, or finding it in the search box (accent-insensitive), selects it in every view (max. 5, Okabe-Ito colors kept per slot). One shared state (`app/js/state.js`) broadcasts `selection`, `period`, `metric` and `full` events with `d3.dispatch`; views never modify each other. Every view has a full-screen button.
+Coordination: clicking a canton in V1 or V3, or finding it in the search box (accent-insensitive), selects it in every view (max. 5, each slot keeps a colorblind-safe color: Okabe-Ito plus Paul Tol's indigo, no warm hues). One shared state (`app/js/state.js`) broadcasts `selection`, `period`, `metric` and `full` events with `d3.dispatch`; views never modify each other. Every view has a full-screen button.
 
 Stack: static HTML + ES modules + D3 v7.9.0 + topojson-client v3.1.0 (pinned, from jsDelivr). No build step.
 
