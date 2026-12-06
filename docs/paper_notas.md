@@ -110,7 +110,7 @@ Protocol: `docs/evaluacion.md` (5 tasks, expected answers computed from `app/dat
   - T4 (R3) solved from V3 direct labels: base Guayaquil 7.5 > Durán 6.1 > Quito 4.7; recent Durán 103.5 > Guayaquil 64.2 > Quito 8.2. `T4_comparacion.png`.
   - T5 (R5) solved: hatch on the map, tooltip "Periodo base con menos de 20 víctimas: cambio inestable", dashed line in V3 (37.9 → 19.3). `T5_putumayo.png`.
   - R5, preliminary data: 2026 dashed on the "2026 prelim." band. `R5_2026_preliminar.png`.
-  - Pending: `[perf]` console logs from the published site (algorithm level).
+  - Algorithm level (`[perf]` console logs, Chrome desktop): data loaded and parsed in 134 ms, first render 138 ms after start, 13 map updates while brushing between 1.3 and 3.3 ms, far below a 16 ms frame (60 fps), so brushing updates V1 interactively. `perf_consola.png`.
   - Minor: in V2 the end label "Quito" collides with "2026 prelim." (`T4_comparacion.png`, `T5_putumayo.png`).
 - **Peer review round 1 (P1, 2026-12-04, CS student, in person; `docs/register1.md`).** T1 ✗ (3:50, cantons overlapped, colors not distinguishable), T2 ✗ (did not discover the brush), T3 ✓, T4 ~ (2 min, selection yellow not visible), T5 ✗ (could not find Putumayo; asked for a search box). Changes after round 1: selection palette without warm hues, accent-insensitive search, visible brush grips (2026-12-05), break at 160 and legend filter (2026-12-06). Round 2 pending.
 
