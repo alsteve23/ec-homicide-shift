@@ -101,7 +101,18 @@ Unless stated otherwise, "full data" = 2014-01-01 to 2026-08-31 (45,497 victims)
 
 ## Evaluation
 
-_(to be filled in week 5)_
+Protocol: `docs/evaluacion.md` (5 tasks, expected answers computed from `app/data/`). Two parts: author walkthrough (evidence that each requirement is supported) and an informal peer review (students, not target users; counts only, no percentages, no generalization).
+
+- **Author walkthrough (2026-12-06, published site + local build for the axis fix).** Screenshots in `docs/eval/`.
+  - T1 (R2) solved: change metric, legend class "≥ +160" isolates Puebloviejo (+178.5; V3: 12.1 → 190.6). `T1_cambio.png`.
+  - T2 (R2) solved: brush 2014–2018, legend class "40 a < 80" highlights no canton (maximum 39.6). **The walkthrough found a design flaw:** year labels sat on the Jan 1 tick, so dragging the brush edge to the "2018" label ended the period in 2017 (Camilo Ponce Enríquez then shows 40.3, which flips the expected answer). Fixed by centering each label on its year; ticks and snapping unchanged (`app/js/views/timeline.js`). Before/after: `T2_brush_antes_eje.png`, `T2_brush.png`. Status: fixed, to be checked in round 2.
+  - T3 (R1) solvable but the evidence is weak at full extent: Durán's peaks (~290) set the y scale and flatten the national line, so the 2020 rise is hard to see. `T3_duran.png`. Candidate limitation (linear y scale dominated by one series).
+  - T4 (R3) solved from V3 direct labels: base Guayaquil 7.5 > Durán 6.1 > Quito 4.7; recent Durán 103.5 > Guayaquil 64.2 > Quito 8.2. `T4_comparacion.png`.
+  - T5 (R5) solved: hatch on the map, tooltip "Periodo base con menos de 20 víctimas: cambio inestable", dashed line in V3 (37.9 → 19.3). `T5_putumayo.png`.
+  - R5, preliminary data: 2026 dashed on the "2026 prelim." band. `R5_2026_preliminar.png`.
+  - Pending: `[perf]` console logs from the published site (algorithm level).
+  - Minor: in V2 the end label "Quito" collides with "2026 prelim." (`T4_comparacion.png`, `T5_putumayo.png`).
+- **Peer review round 1 (P1, 2026-12-04, CS student, in person; `docs/register1.md`).** T1 ✗ (3:50, cantons overlapped, colors not distinguishable), T2 ✗ (did not discover the brush), T3 ✓, T4 ~ (2 min, selection yellow not visible), T5 ✗ (could not find Putumayo; asked for a search box). Changes after round 1: selection palette without warm hues, accent-insensitive search, visible brush grips (2026-12-05), break at 160 and legend filter (2026-12-06). Round 2 pending.
 
 ## Limitations
 
