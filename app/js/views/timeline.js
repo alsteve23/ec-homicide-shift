@@ -93,12 +93,28 @@ export function initTimeline(container, _data, width, height) {
   // Brush track
   const brushY = plotH + 30;
   gBrush = g.append("g").attr("class", "brush").attr("transform", `translate(0,${brushY})`);
+  // Visible grips on both edges (peer review P1 did not discover the brush:
+  // "two thick lines on the sides"). They only draw; d3's own handles, made
+  // wider here, still take the drag.
+  const grips = gBrush.append("g").attr("class", "brush-grips").attr("pointer-events", "none");
   brush = d3
     .brushX()
     .extent([[0, 0], [innerW, BRUSH_H]])
+    .handleSize(16)
+    .on("brush", (event) => moveGrips(grips, event.selection))
     .on("end", onBrushEnd);
   gBrush.call(brush);
   gBrush.select(".overlay").attr("aria-label", "Selector de periodo");
+  grips.raise();
+  const grip = grips.selectAll("g").data(["w", "e"]).join("g").attr("class", "grip");
+  grip.append("rect").attr("x", -5).attr("y", -4).attr("width", 10).attr("height", BRUSH_H + 8).attr("rx", 3);
+  grip.append("path").attr("d", `M-1.5,${BRUSH_H / 2 - 6}v12M1.5,${BRUSH_H / 2 - 6}v12`);
+  g.append("text")
+    .attr("class", "brush-hint")
+    .attr("x", innerW + 12)
+    .attr("y", brushY + BRUSH_H / 2)
+    .attr("dy", "0.35em")
+    .text("⇆ Arrastra los bordes");
 
   events.on("selection.timeline", update);
   events.on("period.timeline", drawPeriod);
@@ -216,6 +232,11 @@ function onHover(event) {
        .join("")}</table>${prelim}`
   );
   moveTooltip(event);
+}
+
+function moveGrips(grips, sel) {
+  grips.style("display", sel ? null : "none");
+  if (sel) grips.selectAll(".grip").attr("transform", (_, i) => `translate(${sel[i]},0)`);
 }
 
 // Snap the brush to whole years and publish the period.

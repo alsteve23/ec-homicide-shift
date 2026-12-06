@@ -216,6 +216,9 @@ path.canton.is-hover { stroke: #111; stroke-width: 1.4; }
 .hover-capture { fill: none; pointer-events: all; }
 .brush .selection { fill: var(--accent); fill-opacity: 0.25; stroke: var(--accent); }
 .brush .overlay { fill: #f0f0f0; }
+.brush-grips rect { fill: var(--accent); stroke: #fff; stroke-width: 1; }
+.brush-grips path { stroke: #fff; stroke-width: 1.2; }
+.brush-hint { font-size: 12px; fill: var(--muted); }
 
 /* Tooltip */
 .tooltip {
