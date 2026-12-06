@@ -14,7 +14,7 @@
 
 2026-12-04, Claude (code mode): province borders on the map (instead of full semantic zoom, deferred), map clipped to its panel when zoomed, legend background, map redrawn at screen size in full screen; paper notes on the layout, responsive redraw, short names, visual refinement and semantic zoom drafted by Claude. Option chosen by the author, who tested each change before commit.
 
-2026-12-06, Claude: diagnosis of the saturated top color class (counts per class from canton_anio.csv) and options to fix it; implementation of the 160 break and the legend filter, the accent-insensitive record anonymization, the palette credit fix and the centered year labels on the timeline axis. Decisions by the author (option A + D, after comparing alternatives presented by Claude); each change run and checked by the author before commit.
+2026-12-06, Claude: diagnosis of the saturated top color class (counts per class from canton_anio.csv) and options to fix it; implementation of the 160 break and the legend filter, the anonymization of the round-1 record, the palette credit fix and the centered year labels on the timeline axis. Decisions by the author (option A + D, after comparing alternatives presented by Claude); each change run and checked by the author before commit.
 
 2026-12-06, Claude: support for the author walkthrough (expected answers checked against the data, screenshots reviewed and filed in docs/eval/) and summary of the author's peer review records (P1-P3) in paper_notas.md. Sessions conducted and recorded by the author.
 
