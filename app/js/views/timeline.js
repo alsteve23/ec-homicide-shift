@@ -66,7 +66,13 @@ export function initTimeline(container, _data, width, height) {
   g.append("g")
     .attr("class", "axis x-axis")
     .attr("transform", `translate(0,${plotH})`)
-    .call(d3.axisBottom(x).ticks(d3.utcYear.every(1)).tickFormat(d3.utcFormat("%Y")));
+    .call(d3.axisBottom(x).ticks(d3.utcYear.every(1)).tickFormat(d3.utcFormat("%Y")))
+    // Ticks stay on Jan 1 (year boundaries, where the brush snaps), but each
+    // label is centered on its year: with the label on the boundary, dragging
+    // the brush to "2018" ended the period in 2017 (author walkthrough, T2).
+    // 2026 is centered on its partial span (to X_END).
+    .call((ax) => ax.selectAll(".tick text")
+      .attr("x", (d) => (x(d3.min([d3.utcYear.offset(d, 1), X_END])) - x(d)) / 2));
   yAxisG = g.append("g").attr("class", "axis y-axis");
   g.append("text")
     .attr("class", "axis-title")
